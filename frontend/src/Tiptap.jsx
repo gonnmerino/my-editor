@@ -50,7 +50,7 @@ export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly}) => {
     })
     const preview = useEditor({
         extensions: [StarterKit, Highlight, Markdown, TaskList, TaskItem, TableKit],
-        content,
+        content: content ?? '',
         contentType: 'markdown',
         editable: false,
     })

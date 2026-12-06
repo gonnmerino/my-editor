@@ -7,7 +7,7 @@ import TrashDialog from "./TrashDialog.jsx";
 
 const iconButton = "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-90 active:duration-100";
 
-const noteButton = "flex h-11 cursor-pointer items-center gap-3 rounded-ui text-left text-sm font-bold text-ink-soft transition-colors duration-300 hover:text-ink active:scale-95 active:duration-100";
+const noteButton = "flex h-11 cursor-pointer items-center gap-3 rounded-ui text-left text-sm font-bold text-ink-soft transition-colors duration-300 hover:text-ink focus-visible:outline-none active:scale-95 active:duration-100";
 
 export default function Sidebar({open, view, notes, activeId, onClose, onSearch, onSelect, onHome, onCalendar, onNewNote, togglePinned, onRestore}) {
   const {user, logout} = useAuth()
@@ -64,7 +64,7 @@ export default function Sidebar({open, view, notes, activeId, onClose, onSearch,
                   <h2 className={`${sectionLabel} px-4 pb-2`}>{title}</h2>
                   <ul className="flex flex-col gap-1">
                     {list.map((note) => (
-                      <li key={note.id} className={`flex items-stretch rounded-ui transition-colors duration-300 hover:bg-ink/[0.06] ${note.id === activeId ? navItemActive : ""}`}>
+                      <li key={note.id} className={`flex items-stretch rounded-ui transition-colors duration-300 hover:bg-ink/[0.06] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink/20 has-[:focus-visible]:outline-offset-2 ${note.id === activeId ? navItemActive : ""}`}>
                         {!note.shared_role && (
                           <button onClick={() => togglePinned(note.id)} type="button" aria-label={note.is_pinned ? "Desfijar nota" : "Fijar nota"} className={`${noteButton} shrink-0 px-3 ${note.is_pinned ? "text-ink" : "text-ink-faint"}`}>
                             <Icon name="pin"/>

@@ -11,6 +11,9 @@ const today = () => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+const MARKER = /^(#{1,6}|[-*+]|\d+\.|>)\s+(\[[ xX]\]\s+)?/gm;
+const plain = (markdown) => (markdown ?? "").replace(MARKER, "").trim();
+
 const greeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) return "Buenos días";
@@ -120,7 +123,7 @@ export default function Home({sidebarOpen, notes, result, onResult, onNotesChang
                     className="flex min-h-36 cursor-pointer flex-col gap-2 rounded-ui border border-line bg-surface p-5 text-left shadow-sm transition-all duration-500 ease-expo hover:-translate-y-1 hover:shadow-lift active:scale-[0.97] active:duration-100"
                   >
                     <h3 className="font-bold text-ink">{note.title || "Sin título"}</h3>
-                    <p className="line-clamp-3 text-sm text-ink-soft">{note.description || note.content}</p>
+                    <p className="line-clamp-3 whitespace-pre-line text-sm text-ink-soft">{note.description || plain(note.content)}</p>
                   </button>
                 ))}
               </div>
