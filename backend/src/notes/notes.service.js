@@ -76,6 +76,8 @@ export class NotesService {
       where: { id: noteId, user: { id: userId } },
     });
     if (!note) throw new NotFoundException({ error: 'Nota no encontrada' });
+    if (data.title !== undefined && !this.collabService.hasLiveDocument(noteId))
+      await this.collabService.replaceNoteTitle(noteId, data.title);
     return note;
   }
 
@@ -92,6 +94,8 @@ export class NotesService {
       throw new NotFoundException({ error: 'Nota no encontrada' });
 
     await this.notesRepository.update({ id: noteId }, { content });
+    if (!this.collabService.hasLiveDocument(noteId))
+      await this.collabService.replaceNoteMarkdown(noteId, content);
     return { ok: true };
   }
 

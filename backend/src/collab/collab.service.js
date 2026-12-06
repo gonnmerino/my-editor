@@ -83,6 +83,25 @@ export class CollabService {
     }
   }
 
+  hasLiveDocument(noteId) {
+    return Boolean(this.server?.hocuspocus.documents.has(noteId));
+  }
+
+  async replaceNoteTitle(noteId, title) {
+    const connection = await this.server.hocuspocus.openDirectConnection(noteId, {
+      direct: true,
+    });
+    try {
+      await connection.transact((document) => {
+        const text = document.getText('title');
+        text.delete(0, text.length);
+        text.insert(0, title);
+      });
+    } finally {
+      await connection.disconnect();
+    }
+  }
+
   disconnectUser(noteId, userId) {
     const document = this.server?.hocuspocus.documents.get(noteId);
     if (!document) return;

@@ -72,6 +72,17 @@ export default function App() {
     }, ms)
   }
 
+  const titleTimer = useRef(null)
+  const saveTitle = (id, title) => {
+    clearTimeout(titleTimer.current)
+    titleTimer.current = setTimeout(() => {
+      apiFetch(`/notes/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({title})
+      })
+    }, ms)
+  }
+
   const changeName = (id, title) => {
     setNotes((prev) => prev.map((note) => note.id === id ? {...note, title} : note))
   }
@@ -179,7 +190,7 @@ export default function App() {
       <Sidebar open={sidebarOpen} view={view} notes={notes} activeId={activeNote} onClose={() => setSidebarOpen(false)} onSearch={openSearch} onSelect={handleActiveNote} onHome={goHome} onCalendar={openCalendar} onNewNote={handleNewNote} togglePinned={togglePinned} onRestore={restoreNote}/>
       <div className="relative flex min-w-0 flex-1 flex-col">
         {currentNote ? (
-          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription}/>
+          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription} saveTitle={saveTitle}/>
         ) : calendarOpen ? (
           <Calendar sidebarOpen={sidebarOpen}/>
         ) : (
