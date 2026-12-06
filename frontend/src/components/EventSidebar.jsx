@@ -1,17 +1,35 @@
-import {btnDanger, btnPrimary, btnSoft, dialogTitle, glass, input, sectionLabel} from "../utils/menuStyles.js";
+import {useEffect, useRef} from "react";
+import {btnDanger, btnPrimary, btnSoft, dialogTitle, glass, input, modal, sectionLabel} from "../utils/menuStyles.js";
 
 const PERIODS = ["mañana", "tarde", "noche"];
 
-export default function EventSidebar({form, onChange, onSave, onDelete, onCancel, saving, error}) {
+export default function EventSidebar({form, onChange, onSave, onDelete, onCancel, saving, error, asModal = false, open = false}) {
+  const dialogRef = useRef(null);
   const editing = form.id !== null;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open, asModal]);
 
   const submit = (event) => {
     event.preventDefault();
     onSave();
   };
 
-  return (
-    <aside aria-label="Evento" style={{animationDelay: "200ms"}} className={`${glass} w-full animate-sheet rounded-ui p-5 sm:p-6 xl:w-96 xl:shrink-0`}>
+  const handleCancel = (e) => {
+    e.preventDefault();
+    onCancel();
+  };
+
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) onCancel();
+  };
+
+  const content = (
+    <>
       <p className={`${sectionLabel} mb-2`}>{editing ? "Editar" : "Nuevo"}</p>
       <h2 className={`${dialogTitle} mb-6`}>
         {editing ? "Evento" : "Agregar evento"}
@@ -72,18 +90,40 @@ export default function EventSidebar({form, onChange, onSave, onDelete, onCancel
           <button type="submit" disabled={saving} className={btnPrimary}>
             {saving ? "Guardando…" : editing ? "Guardar cambios" : "Agregar evento"}
           </button>
-          {editing && (
+          {(editing || asModal) && (
             <div className="flex gap-2">
               <button type="button" onClick={onCancel} className={`${btnSoft} flex-1`}>
                 Cancelar
               </button>
-              <button type="button" onClick={onDelete} className={`${btnDanger} flex-1`}>
-                Eliminar
-              </button>
+              {editing && (
+                <button type="button" onClick={onDelete} className={`${btnDanger} flex-1`}>
+                  Eliminar
+                </button>
+              )}
             </div>
           )}
         </div>
       </form>
+    </>
+  );
+
+  if (asModal) {
+    return (
+      <dialog
+        ref={dialogRef}
+        onCancel={handleCancel}
+        onClick={handleBackdropClick}
+        aria-label="Evento"
+        className={modal}
+      >
+        <div className="max-h-[85dvh] overflow-y-auto p-5">{content}</div>
+      </dialog>
+    );
+  }
+
+  return (
+    <aside aria-label="Evento" style={{animationDelay: "200ms"}} className={`${glass} w-full animate-sheet rounded-ui p-5 sm:p-6 xl:w-96 xl:shrink-0`}>
+      {content}
     </aside>
   );
 }

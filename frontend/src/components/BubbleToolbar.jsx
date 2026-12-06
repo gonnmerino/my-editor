@@ -8,6 +8,9 @@ import MenuIcon from "./MenuIcon.jsx";
 
 const BLOCK_ITEMS = ITEMS.filter((item) => item.group !== "Formato");
 
+const TOUCH_OPTIONS = {placement: "bottom", offset: 48};
+const touchDevice = () => window.matchMedia("(pointer: coarse)").matches;
+
 const INLINE = [
   {name: "bold", title: "Negrita", label: "B", style: "font-bold", run: (c) => c.toggleBold()},
   {name: "italic", title: "Cursiva", label: "I", style: "italic", run: (c) => c.toggleItalic()},
@@ -63,7 +66,7 @@ export const BubbleToolbar = ({editor}) => {
     const keepFocus = (e) => e.preventDefault();
 
     return (
-      <BubbleMenu editor={editor} className={`${menuSurface} relative flex items-center gap-1`}>
+      <BubbleMenu editor={editor} options={touchDevice() ? TOUCH_OPTIONS : undefined} className={`${menuSurface} relative flex items-center gap-1`}>
         <button
           type="button"
           aria-expanded={open}

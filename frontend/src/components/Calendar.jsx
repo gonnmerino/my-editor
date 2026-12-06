@@ -1,6 +1,6 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useState, useSyncExternalStore} from "react";
 import {apiFetch} from "../utils/client.js";
-import {pageTitle, sectionLabel} from "../utils/menuStyles.js";
+import {btnSoft, pageTitle, sectionLabel} from "../utils/menuStyles.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import EventSidebar from "./EventSidebar.jsx";
 import Icon from "./Icon.jsx";
@@ -22,6 +22,15 @@ const emptyForm = (date) => ({id: null, title: "", date, time: "", period: ""});
 
 const monthName = new Intl.DateTimeFormat("es-AR", {month: "long"});
 const shortMonth = new Intl.DateTimeFormat("es-AR", {month: "short"});
+const dayLabel = new Intl.DateTimeFormat("es-AR", {weekday: "long", day: "numeric", month: "long"});
+
+const MOBILE_QUERY = "(max-width: 767px)";
+const subscribeMobile = (callback) => {
+  const query = window.matchMedia(MOBILE_QUERY);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+};
+const isMobileNow = () => window.matchMedia(MOBILE_QUERY).matches;
 
 const buildDays = (monthStart) => {
   const year = monthStart.getFullYear();
@@ -41,6 +50,8 @@ export default function Calendar({sidebarOpen}) {
   const [form, setForm] = useState(() => emptyForm(toKey(new Date())));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const isMobile = useSyncExternalStore(subscribeMobile, isMobileNow);
 
   const days = useMemo(() => buildDays(monthStart), [monthStart]);
   const from = toKey(days[0]);
@@ -90,6 +101,18 @@ export default function Calendar({sidebarOpen}) {
   const cancelEdit = () => {
     setError(null);
     setForm(emptyForm(form.date));
+    setSheetOpen(false);
+  };
+
+  const editOnMobile = (event) => {
+    startEdit(event);
+    setSheetOpen(true);
+  };
+
+  const addOnMobile = () => {
+    setError(null);
+    setForm(emptyForm(form.date));
+    setSheetOpen(true);
   };
 
   const pickDay = (key) => {
@@ -125,13 +148,17 @@ export default function Calendar({sidebarOpen}) {
     }
     setReloadKey((key) => key + 1);
     setForm(emptyForm(form.date));
+    setSheetOpen(false);
   };
 
   const removeEvent = async () => {
     const res = await apiFetch(`/events/${toDelete.id}`, {method: "DELETE"});
     if (res.ok) {
       setEvents((prev) => prev.filter((event) => event.id !== toDelete.id));
-      if (form.id === toDelete.id) setForm(emptyForm(form.date));
+      if (form.id === toDelete.id) {
+        setForm(emptyForm(form.date));
+        setSheetOpen(false);
+      }
     }
     setToDelete(null);
   };
@@ -228,20 +255,30 @@ export default function Calendar({sidebarOpen}) {
             </div>
           </div>
 
-          <ul aria-label="Eventos del día" className="flex flex-col gap-2 md:hidden">
-            {dayEvents.map((event) => (
-              <li key={event.id}>
-                <button
-                  type="button"
-                  onClick={() => startEdit(event)}
-                  className={`flex h-12 w-full cursor-pointer items-center gap-3 rounded-ui px-4 text-left text-sm font-bold transition-all duration-500 ease-expo active:scale-95 active:duration-100 ${event.id === form.id ? "bg-ink text-on-ink" : "bg-tint text-ink"}`}
-                >
-                  {whenOf(event) && <span className={`shrink-0 font-semibold ${event.id === form.id ? "text-on-ink/70" : "text-ink-soft"}`}>{whenOf(event)}</span>}
-                  <span className="truncate">{event.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-3 md:hidden">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className={sectionLabel}>{form.date && capitalize(dayLabel.format(new Date(`${form.date}T00:00:00`)))}</h2>
+              <button type="button" onClick={addOnMobile} className={btnSoft}>
+                <Icon name="plus"/>
+                Agregar
+              </button>
+            </div>
+            {dayEvents.length === 0 && <p className="text-sm text-ink-faint">Sin eventos este día</p>}
+            <ul aria-label="Eventos del día" className="flex flex-col gap-2">
+              {dayEvents.map((event) => (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    onClick={() => editOnMobile(event)}
+                    className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-ui bg-tint px-4 text-left text-sm font-bold text-ink transition-all duration-500 ease-expo active:scale-95 active:duration-100"
+                  >
+                    {whenOf(event) && <span className="shrink-0 font-semibold text-ink-soft">{whenOf(event)}</span>}
+                    <span className="truncate">{event.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <EventSidebar
@@ -252,6 +289,8 @@ export default function Calendar({sidebarOpen}) {
           onCancel={cancelEdit}
           saving={saving}
           error={error}
+          asModal={isMobile}
+          open={sheetOpen}
         />
 
         <ConfirmDialog
