@@ -4,13 +4,20 @@ import './index.css'
 import App from './App.jsx'
 import {AuthProvider} from './auth/AuthContext.jsx'
 import AuthGate from './components/AuthGate.jsx'
+import PublicNote from './PublicNote.jsx'
+
+const isPublicView = window.location.pathname.startsWith('/view/')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <AuthGate>
-        <App />
-      </AuthGate>
-    </AuthProvider>
+    {isPublicView ? (
+      <PublicNote />
+    ) : (
+      <AuthProvider>
+        <AuthGate>
+          <App />
+        </AuthGate>
+      </AuthProvider>
+    )}
   </StrictMode>,
 )

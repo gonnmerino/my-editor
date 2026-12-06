@@ -1,5 +1,6 @@
 import {forwardRef, useEffect, useImperativeHandle, useRef, useState} from "react";
-import {menuDescription, menuIcon, menuItem, menuItemActive, menuSurface, menuTitle, sectionLabel} from "../utils/menuStyles.js";
+import {menuItemActive, menuItemCompact, menuSurface, menuTitle, sectionLabel} from "../utils/menuStyles.js";
+import MenuIcon from "./MenuIcon.jsx";
 
 export const SlashMenu = forwardRef((props, ref) => {
 
@@ -46,7 +47,8 @@ export const SlashMenu = forwardRef((props, ref) => {
   return (
     <div
       ref={listRef}
-      className={`${menuSurface} scroll-soft flex w-56 max-h-64 flex-col overflow-y-auto`}
+      role="listbox"
+      className={`${menuSurface} scroll-soft flex max-h-[min(20rem,45dvh)] w-64 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto`}
     >
       {props.items.length ? (
         props.items.map((item, index) => {
@@ -54,33 +56,32 @@ export const SlashMenu = forwardRef((props, ref) => {
           const showGroup = index === 0 || props.items[index - 1].group !== item.group;
 
           return (
-            <div key={index}>
+            <div key={item.title}>
               {showGroup && (
-                <p className={`${sectionLabel} px-2 pb-1 pt-1.5`}>{item.group}</p>
+                <p className={`${sectionLabel} px-2 pb-1 ${index === 0 ? "pt-1" : "pt-3"}`}>{item.group}</p>
               )}
               <button
                 type="button"
+                role="option"
+                aria-selected={isSelected}
                 data-selected={isSelected}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   selectItem(index);
                 }}
                 onMouseEnter={() => setSelectedIndex(index)}
-                className={`${menuItem} w-full ${isSelected ? menuItemActive : ""}`}
+                className={`${menuItemCompact} ${isSelected ? menuItemActive : ""}`}
               >
-                <span className={menuIcon}>{item.icon}</span>
-                <span className="flex flex-col">
-                  <span className={menuTitle}>{item.title}</span>
-                  <span className={menuDescription}>{item.description}</span>
-                </span>
+                <MenuIcon icon={item.icon} compact/>
+                <span className={`${menuTitle} truncate`}>{item.title}</span>
               </button>
             </div>
           );
         })
       ) : (
-        <div className="px-3 py-4 text-center text-xs text-neutral-400">
+        <p className="px-2 py-6 text-center text-sm font-semibold text-ink-faint">
           No hay comandos que coincidan
-        </div>
+        </p>
       )}
     </div>
   );

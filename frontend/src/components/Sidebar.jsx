@@ -1,92 +1,106 @@
-import {menuItem, menuItemActive, menuTitle, sectionLabel} from "../utils/menuStyles.js";
+import {menuTitle, navItem, navItemActive, sectionLabel} from "../utils/menuStyles.js";
 import {useAuth} from "../auth/AuthContext.jsx";
+import {useState} from "react";
+import Brand from "./Brand.jsx";
+import Icon from "./Icon.jsx";
+import TrashDialog from "./TrashDialog.jsx";
 
-export default function Sidebar({notes, onSelect, onNewNote, activeId, togglePinned}) {
+const iconButton = "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-90 active:duration-100";
+
+const noteButton = "flex h-11 cursor-pointer items-center gap-3 rounded-ui text-left text-sm font-bold text-ink-soft transition-colors duration-300 hover:text-ink active:scale-95 active:duration-100";
+
+export default function Sidebar({open, view, notes, activeId, onClose, onSearch, onSelect, onHome, onCalendar, onNewNote, togglePinned, onRestore}) {
   const {user, logout} = useAuth()
-
-  const pinnedNotes = notes.filter(item => item.is_active && item.is_pinned)
-  const unpinnedNotes = notes.filter(item => item.is_active && !item.is_pinned)
+  const [trashOpen, setTrashOpen] = useState(false)
+  const sections = [
+    {title: "Fijadas", list: notes.filter((note) => note.is_pinned)},
+    {title: "Notas", list: notes.filter((note) => !note.is_pinned)},
+  ]
 
   return (
-    <aside
-      aria-label="Barra lateral"
-      className="flex h-full w-64 shrink-0 flex-col border-r border-line bg-wash px-3 pb-3 pt-5">
-      <header className="flex items-center gap-2.5 px-2 pb-4">
-        <span
-          aria-hidden="true"
-          className="grid h-[22px] w-[22px] place-items-center rounded-ui bg-ink font-serif text-sm font-semibold text-white"
-        >
-          e
-        </span>
-        <p className="font-serif text-xl font-semibold tracking-tight text-ink">my-editor</p>
-      </header>
+    <>
+      <div
+        onClick={onClose}
+        aria-hidden="true"
+        className={`fixed inset-0 z-30 bg-ink/40 transition-opacity duration-700 ease-expo lg:hidden ${open ? "" : "pointer-events-none opacity-0"}`}
+      />
+      <aside
+        aria-label="Barra lateral"
+        inert={!open}
+        className={`fixed inset-y-0 left-0 z-40 w-[85vw] max-w-80 transition-[translate,visibility] duration-700 ease-expo lg:static lg:z-auto lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-hidden lg:transition-[width] ${open ? "lg:w-72" : "-translate-x-full max-lg:invisible lg:w-0"}`}>
+        <div className={`flex h-full w-full flex-col p-3 transition-[translate,opacity] duration-700 ease-expo lg:w-72 lg:pr-0 ${open ? "" : "lg:-translate-x-full lg:opacity-0"}`}>
+          <div className="flex min-h-0 flex-1 flex-col rounded-ui border border-ink/10 bg-surface/80 p-2 shadow-md max-lg:backdrop-blur-xl">
+            <header className="flex items-center justify-between gap-3 py-2 pl-2">
+              <Brand/>
+              <button type="button" onClick={onClose} aria-label="Ocultar barra lateral" className={iconButton}>
+                <Icon name="panel"/>
+              </button>
+            </header>
 
-      <form role="search" className="relative mb-6">
-        <input
-          type="search"
-          aria-label="Buscar páginas"
-          placeholder="Buscar"
-          className="w-full rounded-ui border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink outline-none placeholder:text-ink-faint focus:border-ink/40"
-        />
-        <kbd
-          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-ui-sm border border-line px-1.5 text-[11px] font-medium text-ink-faint">
-          Ctrl Space
-        </kbd>
-      </form>
+            <button type="button" onClick={onSearch} className={`${navItem} mb-4 mt-2 border border-ink/10 bg-surface/60`}>
+              <Icon name="search"/>
+              Buscar
+              <kbd className="ml-auto rounded-ui bg-ink/[0.07] px-2 py-1 text-xs font-bold text-ink-faint max-lg:hidden">Ctrl Space</kbd>
+            </button>
 
-      <nav aria-label="Páginas" className="flex flex-1 flex-col gap-6 overflow-y-auto">
-        <button onClick={() => onNewNote()} type="button" className={`${menuItem} h-10 w-full text-ink-soft hover:bg-ink/5`}>
-        <span aria-hidden="true" className="w-5 text-center text-sm text-ink-soft">+</span>
-          <span className={menuTitle}>Nueva nota</span>
-        </button>
-
-        <section>
-          <h2 className={`${sectionLabel} px-2 pb-1.5`}>Fijadas</h2>
-          <ul className="flex flex-col gap-px">
-            {pinnedNotes.map((note) => (
-              <li key={note.id} className="flex items-stretch">
-                <button onClick={() => togglePinned(note.id)} type="button" aria-label="Desfijar nota" className={`${menuItem} shrink-0 hover:bg-ink/5`}>
-                  <span aria-hidden="true" className="w-5 text-center text-xl text-ink-soft">🖈</span>
+            <nav aria-label="Páginas" className="scroll-soft flex flex-1 flex-col gap-6 overflow-y-auto">
+              <div className="flex flex-col gap-1">
+                <button onClick={onHome} type="button" className={`${navItem} ${view === "home" ? navItemActive : ""}`}>
+                  <Icon name="sun"/>
+                  Hoy
                 </button>
-                <button onClick={() => onSelect(note.id)} type="button" className={`${menuItem} min-w-0 flex-1 hover:bg-ink/5 ${note.id === activeId ? menuItemActive : ""}`}>
-                  <span className={`${menuTitle} truncate`}>{note.title}</span>
+                <button onClick={onCalendar} type="button" className={`${navItem} ${view === "calendar" ? navItemActive : ""}`}>
+                  <Icon name="calendar"/>
+                  Calendario
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+                <button onClick={onNewNote} type="button" className={navItem}>
+                  <Icon name="plus"/>
+                  Nueva nota
+                </button>
+              </div>
 
-        <section>
-          <h2 className={`${sectionLabel} px-2 pb-1.5`}>Notas</h2>
-          <ul className="flex flex-col gap-px">
-            {unpinnedNotes.map((note) => (
-              <li key={note.id} className="flex items-stretch">
-                <button onClick={() => togglePinned(note.id)} type="button" aria-label="Fijar nota" className={`${menuItem} shrink-0 hover:bg-ink/5`}>
-                  <span aria-hidden="true" className="w-5 text-center text-sm text-ink-soft">⏹</span>
-                </button>
-                <button onClick={() => onSelect(note.id)} type="button" className={`${menuItem} min-w-0 flex-1 hover:bg-ink/5 ${note.id === activeId ? menuItemActive : ""}`}>
-                  <span className={`${menuTitle} truncate`}>{note.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </nav>
+              {sections.map(({title, list}) => (
+                <section key={title}>
+                  <h2 className={`${sectionLabel} px-4 pb-2`}>{title}</h2>
+                  <ul className="flex flex-col gap-1">
+                    {list.map((note) => (
+                      <li key={note.id} className={`flex items-stretch rounded-ui transition-colors duration-300 hover:bg-ink/[0.06] ${note.id === activeId ? navItemActive : ""}`}>
+                        {!note.shared_role && (
+                          <button onClick={() => togglePinned(note.id)} type="button" aria-label={note.is_pinned ? "Desfijar nota" : "Fijar nota"} className={`${noteButton} shrink-0 px-3 ${note.is_pinned ? "text-ink" : "text-ink-faint"}`}>
+                            <Icon name="pin"/>
+                          </button>
+                        )}
+                        <button onClick={() => onSelect(note.id)} type="button" className={`${noteButton} min-w-0 flex-1 pr-4 ${note.shared_role ? "pl-4" : "pl-1"}`}>
+                          <span className={`${menuTitle} truncate`}>{note.title || "Sin título"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </nav>
 
-      <footer className="flex items-center gap-2.5 border-t border-line px-2 pt-3 text-[13px] text-ink-soft">
-        <span
-          aria-hidden="true"
-          className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">
-          {user.name.charAt(0).toUpperCase()}
-        </span>
-        <p className="min-w-0 flex-1 truncate">{user.name}</p>
-        <button
-          type="button"
-          onClick={logout}
-          className="shrink-0 cursor-pointer rounded-ui-sm px-1.5 py-0.5 hover:bg-ink/5 hover:text-ink">
-          Cerrar sesión
-        </button>
-      </footer>
-    </aside>
+            <button onClick={() => setTrashOpen(true)} type="button" className={`${navItem} my-2`}>
+              <Icon name="trash"/>
+              Papelera
+            </button>
+
+            <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestore={onRestore}/>
+
+            <footer className="flex items-center gap-3 border-t border-ink/10 pl-2 pt-2">
+              <span
+                aria-hidden="true"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-ui bg-ink text-sm font-extrabold text-on-ink">
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+              <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{user.name}</p>
+              <button type="button" onClick={logout} aria-label="Cerrar sesión" className={iconButton}>
+                <Icon name="logout"/>
+              </button>
+            </footer>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }

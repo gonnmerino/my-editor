@@ -7,7 +7,7 @@ const cmd = (accion) => ({editor, range}) =>
 
 export const ITEMS = [
   {
-    group: "Texto", title: "Texto", icon: "¶", description: "Párrafo normal",
+    group: "Texto", title: "Texto", icon: "Aa", description: "Párrafo normal",
     command: cmd((c) => c.setParagraph())
   },
 
@@ -25,7 +25,7 @@ export const ITEMS = [
   },
 
   {
-    group: "Listas", title: "Lista en puntos", icon: "•", description: "Lista con viñetas",
+    group: "Listas", title: "Lista en puntos", icon: "list", description: "Lista con viñetas",
     command: cmd((c) => c.toggleBulletList())
   },
   {
@@ -33,21 +33,26 @@ export const ITEMS = [
     command: cmd((c) => c.toggleOrderedList())
   },
   {
-    group: "Listas", title: "Lista de tareas", icon: "☐", description: "Lista con casillas",
+    group: "Listas", title: "Lista de tareas", icon: "task", description: "Lista con casillas",
     command: cmd((c) => c.toggleTaskList())
   },
 
   {
-    group: "Bloques", title: "Cita", icon: "❝", description: "Texto citado",
+    group: "Bloques", title: "Cita", icon: "quote", description: "Texto citado",
     command: cmd((c) => c.toggleBlockquote())
   },
   {
-    group: "Bloques", title: "Código", icon: "</>", description: "Bloque de código",
+    group: "Bloques", title: "Código", icon: "code", description: "Bloque de código",
     command: cmd((c) => c.toggleCodeBlock())
   },
   {
-    group: "Bloques", title: "Separador", icon: "—", description: "Línea horizontal",
+    group: "Bloques", title: "Separador", icon: "minus", description: "Línea horizontal",
     command: cmd((c) => c.setHorizontalRule())
+  },
+
+  {
+    group: "Bloques", title: "Tabla", icon: "table", description: "Tabla de 3 columnas con encabezado",
+    command: cmd((c) => c.insertTable({rows: 3, cols: 3, withHeaderRow: true}))
   },
 
   {
@@ -67,7 +72,7 @@ export const ITEMS = [
     command: cmd((c) => c.toggleHighlight())
   },
   {
-    group: "Formato", title: "Código en línea", icon: "<>", description: "Fragmento de código",
+    group: "Formato", title: "Código en línea", icon: "code", description: "Fragmento de código",
     command: cmd((c) => c.toggleCode())
   },
 ];
@@ -108,8 +113,12 @@ export const SlashCommand = Extension.create({
           const updatePosition = (clientRect) => {
             const rect = clientRect?.();
             if (!rect || !popup) return;
-            popup.style.top = `${rect.bottom + window.scrollY + 6}px`;
-            popup.style.left = `${rect.left + window.scrollX}px`;
+            const {width, height} = popup.getBoundingClientRect();
+            const viewport = window.visualViewport?.height ?? window.innerHeight;
+            const below = rect.bottom + 8;
+            const above = rect.top - 8 - height;
+            popup.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+            popup.style.top = `${below + height > viewport - 12 && above > 12 ? above : below}px`;
           };
 
           return {
@@ -120,7 +129,7 @@ export const SlashCommand = Extension.create({
               });
 
               popup = document.createElement("div");
-              popup.style.position = "absolute";
+              popup.style.position = "fixed";
               popup.style.zIndex = "999";
               popup.appendChild(component.element);
               document.body.appendChild(popup);

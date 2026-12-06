@@ -6,7 +6,20 @@ let refreshing = null
 export function setAccessToken(token) {
   accessToken = token
 }
+function tokenExpiresSoon(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")))
+    return payload.exp * 1000 - Date.now() < 60_000
+  } catch {
+    return true
+  }
+}
 
+export async function getFreshAccessToken() {
+  if (accessToken && !tokenExpiresSoon(accessToken)) return accessToken
+  const session = await refreshSession()
+  return session?.accessToken ?? null
+}
 async function requestRefresh() {
   try {
     const res = await fetch(`${API_URL}/auth/refresh`, {

@@ -1,0 +1,24 @@
+import { EntitySchema } from 'typeorm';
+
+export const EventEntity = new EntitySchema({
+  name: 'Event',
+  tableName: 'events',
+  columns: {
+    id: { type: 'text', primary: true },
+    title: { type: 'text' },
+    date: { type: 'date' },
+    time: { type: 'text', nullable: true },
+    period: { type: 'text', nullable: true },
+    batch_id: { type: 'text', nullable: true },
+    created_at: { type: 'timestamptz', createDate: true },
+  },
+  relations: {
+    user: {
+      type: 'many-to-one',
+      target: 'User',
+      joinColumn: { name: 'user_id' },
+      onDelete: 'CASCADE',
+      nullable: false,
+    },
+  },
+});

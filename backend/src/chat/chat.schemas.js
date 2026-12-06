@@ -1,0 +1,12 @@
+import { z } from 'zod';
+
+export const chatRequestSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+});
+
+export const undoRequestSchema = z.object({
+  kind: z.enum(['note', 'calendar']).default('note'),
+  note_id: z.string().min(1).optional(),
+  batch_id: z.string().min(1),
+  created: z.boolean().default(false),
+});

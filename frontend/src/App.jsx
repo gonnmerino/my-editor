@@ -1,47 +1,94 @@
 import './App.css'
 import Sidebar from "./components/Sidebar.jsx";
 import NoteView from "./components/NoteView.jsx";
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
+import Home from "./components/Home.jsx";
+import Calendar from "./components/Calendar.jsx";
 import {apiFetch} from "./utils/client.js";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
+import MembersDialog from "./components/MembersDialog.jsx";
+import Dock from "./components/Dock.jsx";
+import SearchDialog from "./components/SearchDialog.jsx";
+
+const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches
 
 export default function App() {
   const [activeNote, setActiveNote] = useState();
   const [notes, setNotes] = useState([]);
   const [noteToDelete, setNoteToDelete] = useState(null);
+  const [membersNoteId, setMembersNoteId] = useState(null);
+  const [shareInfo, setShareInfo] = useState(null);
+  const [chatResult, setChatResult] = useState(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(isDesktop);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    const loadNotes = async () => {
-      const res = await apiFetch("/notes")
-      if (!res.ok) return
-      const data = await res.json()
-      setNotes(data)
+    const onKeyDown = (event) => {
+      if (!event.ctrlKey || event.code !== "Space") return
+      event.preventDefault()
+      setSearchOpen((open) => !open)
     }
-    loadNotes()
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
   }, [])
+
+  const loadNotes = useCallback(async () => {
+    const res = await apiFetch("/notes")
+    if (!res.ok) return
+    const own = await res.json()
+    const sharedRes = await apiFetch("/sharing/shared")
+    const shared = sharedRes.ok ? await sharedRes.json() : []
+    setNotes([...own, ...shared])
+  }, [])
+
+  useEffect(() => {
+    const joinFromUrl = async () => {
+      const match = window.location.pathname.match(/^\/join\/(.+)$/)
+      if (match) {
+        const res = await apiFetch(`/sharing/join/${match[1]}`, {method: "POST"})
+        window.history.replaceState(null, "", "/")
+        if (res.ok) {
+          const data = await res.json()
+          setActiveNote(data.noteId)
+        }
+      }
+      await loadNotes()
+    }
+
+    joinFromUrl()
+  }, [loadNotes])
 
   const timer = useRef(null)
   const ms = 600
 
-  const saveNote = (note) => {
+  const saveNote = (id, content) => {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
-      apiFetch(`/notes/${note.id}`, {
+      apiFetch(`/notes/${id}/content`, {
         method: "PATCH",
-        body: JSON.stringify({title: note.title, content: note.content})
+        body: JSON.stringify({content})
       })
     }, ms)
   }
 
-  const changeName = (newName) => {
-    const updated = {...notes.find((note) => note.id === activeNote), title: newName}
-    setNotes((prev) => prev.map((note) => note.id === activeNote ? updated : note))
-    saveNote(updated)
+  const changeName = (id, title) => {
+    setNotes((prev) => prev.map((note) => note.id === id ? {...note, title} : note))
   }
-  const changeContent = (newContent) => {
-    const updated = {...notes.find((note) => note.id === activeNote), content: newContent}
-    setNotes((prev) => prev.map((note) => note.id === activeNote ? updated : note))
-    saveNote(updated)
+  const changeContent = (id, content) => {
+    setNotes((prev) => prev.map((note) => note.id === id ? {...note, content} : note))
+    saveNote(id, content)
+  }
+  const descriptionTimers = useRef({})
+  const changeDescription = (id, description) => {
+    setNotes((prev) => prev.map((note) => note.id === id ? {...note, description} : note))
+    clearTimeout(descriptionTimers.current[id])
+    descriptionTimers.current[id] = setTimeout(() => {
+      apiFetch(`/notes/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({description})
+      })
+    }, ms)
   }
   const togglePinned = async (id) => {
     const note = notes.find((note) => note.id === id)
@@ -55,10 +102,24 @@ export default function App() {
     setNotes((prev) => prev.map((note) => note.id === updated.id ? updated : note));
   }
 
+  const closeSidebarOnMobile = () => {
+    if (!isDesktop()) setSidebarOpen(false)
+  }
+
   const handleActiveNote = (id) => {
     let active = id;
     setActiveNote(active);
-    console.log(active)
+    setCalendarOpen(false);
+    setShareInfo(null);
+    setSearchOpen(false);
+    closeSidebarOnMobile();
+  }
+
+  const openCalendar = () => {
+    setActiveNote(undefined);
+    setShareInfo(null);
+    setCalendarOpen(true);
+    closeSidebarOnMobile();
   }
 
   const deleteNote = async (id) => {
@@ -67,8 +128,7 @@ export default function App() {
     })
     if (!res.ok) return
 
-    const softDelete = await res.json()
-    setNotes((prev) => prev.map((note) => note.id === softDelete.id ? softDelete : note))
+    setNotes((prev) => prev.filter((note) => note.id !== id))
     if (id === activeNote) {
       setActiveNote(undefined)
     }
@@ -78,13 +138,30 @@ export default function App() {
   const handleNewNote = async () => {
     const res = await apiFetch("/notes", {
       method: "POST",
-      body: JSON.stringify({title: "Titulo", content: "Nueva nota"})
+      body: JSON.stringify({title: "", content: "Nueva nota"})
     })
     if (!res.ok) return
 
     const created = await res.json()
     setNotes((prev) => [...prev, created])
     setActiveNote(created.id)
+    closeSidebarOnMobile();
+  }
+
+  const shareNote = async (id, role) => {
+    const res = await apiFetch(`/sharing/notes/${id}`, {
+      method: "POST",
+      body: JSON.stringify({role})
+    })
+    if (!res.ok) return
+
+    const data = await res.json()
+    const path = role === "lector" ? "view" : "join"
+    setShareInfo({role, link: `${window.location.origin}/${path}/${data.token}`})
+  }
+
+  const restoreNote = (note) => {
+    setNotes((prev) => [...prev, note])
   }
 
   const confirmDelete = async () => {
@@ -93,10 +170,24 @@ export default function App() {
   }
 
   const currentNote = notes.find(note => activeNote === note.id);
+  const view = currentNote ? "note" : calendarOpen ? "calendar" : "home";
+  const goHome = () => handleActiveNote(undefined);
+  const openSearch = () => setSearchOpen(true);
+
   return (
-    <div className="flex h-screen w-full bg-paper text-left text-ink">
-      <Sidebar notes={notes} onSelect={handleActiveNote} onNewNote={handleNewNote} activeId={activeNote} togglePinned={togglePinned}/>
-      <NoteView currentNote={currentNote} onDelete={() => setNoteToDelete(currentNote)} changeName={changeName} changeContent={changeContent}/>
+    <div className="flex h-dvh w-full overflow-hidden bg-paper text-left text-ink">
+      <Sidebar open={sidebarOpen} view={view} notes={notes} activeId={activeNote} onClose={() => setSidebarOpen(false)} onSearch={openSearch} onSelect={handleActiveNote} onHome={goHome} onCalendar={openCalendar} onNewNote={handleNewNote} togglePinned={togglePinned} onRestore={restoreNote}/>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {currentNote ? (
+          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription}/>
+        ) : calendarOpen ? (
+          <Calendar sidebarOpen={sidebarOpen}/>
+        ) : (
+          <Home sidebarOpen={sidebarOpen} notes={notes} result={chatResult} onResult={setChatResult} onNotesChanged={loadNotes} onOpenNote={handleActiveNote} onOpenCalendar={openCalendar}/>
+        )}
+        <Dock visible={!sidebarOpen} view={view} onOpenSidebar={() => setSidebarOpen(true)} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote}/>
+      </div>
+      {searchOpen && <SearchDialog notes={notes} onSelect={handleActiveNote} onClose={() => setSearchOpen(false)}/>}
       <ConfirmDialog
         open={noteToDelete !== null}
         title="¿Eliminar nota?"
@@ -104,6 +195,11 @@ export default function App() {
         confirmLabel="Eliminar"
         onConfirm={confirmDelete}
         onCancel={() => setNoteToDelete(null)}
+      />
+      <MembersDialog
+        open={membersNoteId !== null}
+        noteId={membersNoteId}
+        onClose={() => setMembersNoteId(null)}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import {useEffect, useRef} from "react";
-import {sectionLabel} from "../utils/menuStyles.js";
+import {btnDanger, btnPrimary, btnSoft, dialogTitle, modal, sectionLabel} from "../utils/menuStyles.js";
 
 export default function ConfirmDialog({
   open,
@@ -7,6 +7,7 @@ export default function ConfirmDialog({
   message,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
+  danger = false,
   onConfirm,
   onCancel,
 }) {
@@ -34,11 +35,11 @@ export default function ConfirmDialog({
       onClick={handleBackdropClick}
       aria-labelledby="confirm-title"
       aria-describedby="confirm-message"
-      className="m-auto w-full max-w-sm rounded-ui border border-line bg-white p-0 text-ink shadow-lg shadow-ink/10 backdrop:bg-ink/30"
+      className={modal}
     >
       <div className="p-6">
         <p className={`${sectionLabel} mb-3`}>Confirmación</p>
-        <h2 id="confirm-title" className="mb-2 font-serif text-2xl font-medium tracking-tight text-ink">
+        <h2 id="confirm-title" className={`${dialogTitle} mb-2`}>
           {title}
         </h2>
         <p id="confirm-message" className="text-sm leading-relaxed text-ink-soft">
@@ -46,18 +47,10 @@ export default function ConfirmDialog({
         </p>
 
         <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="cursor-pointer rounded-ui border border-line px-3 py-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink"
-          >
+          <button type="button" onClick={onCancel} className={btnSoft}>
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="cursor-pointer rounded-ui bg-ink px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-ink/85"
-          >
+          <button type="button" onClick={onConfirm} className={danger ? `${btnDanger} bg-red-600/10` : btnPrimary}>
             {confirmLabel}
           </button>
         </div>

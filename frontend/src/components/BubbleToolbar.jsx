@@ -1,16 +1,18 @@
 import {useEffect, useState} from "react";
 import {useEditorState} from "@tiptap/react";
 import {BubbleMenu} from "@tiptap/react/menus";
-import {menuSurface, menuItem, menuItemActive, menuIcon, menuTitle, sectionLabel} from "../utils/menuStyles.js";
+import {menuSurface, menuItem, menuItemActive, menuTitle, sectionLabel, tool, toolIdle, toolOn} from "../utils/menuStyles.js";
 import {ITEMS} from "../utils/slashCommand.js";
+import Icon from "./Icon.jsx";
+import MenuIcon from "./MenuIcon.jsx";
 
 const BLOCK_ITEMS = ITEMS.filter((item) => item.group !== "Formato");
 
 const INLINE = [
   {name: "bold", title: "Negrita", label: "B", style: "font-bold", run: (c) => c.toggleBold()},
-  {name: "italic", title: "Cursiva", label: "I", style: "font-serif italic", run: (c) => c.toggleItalic()},
+  {name: "italic", title: "Cursiva", label: "I", style: "italic", run: (c) => c.toggleItalic()},
   {name: "strike", title: "Tachado", label: "S", style: "line-through", run: (c) => c.toggleStrike()},
-  {name: "code", title: "Código", label: "<>", style: "font-mono text-[11px]", run: (c) => c.toggleCode()},
+  {name: "code", title: "Código", label: "<>", style: "font-mono", run: (c) => c.toggleCode()},
   {name: "highlight", title: "Resaltado", label: "H", style: "", run: (c) => c.toggleHighlight()},
 ];
 
@@ -25,8 +27,6 @@ const currentBlock = (editor) => {
   if (editor.isActive("codeBlock")) return "Código";
   return "Texto";
 };
-
-const iconButton = "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-ui-sm px-1.5 text-[13px] transition-colors hover:bg-ink/5";
 
 export const BubbleToolbar = ({editor}) => {
     const [open, setOpen] = useState(false);
@@ -63,20 +63,21 @@ export const BubbleToolbar = ({editor}) => {
     const keepFocus = (e) => e.preventDefault();
 
     return (
-      <BubbleMenu editor={editor} className={`${menuSurface} relative flex items-center gap-0.5`}>
+      <BubbleMenu editor={editor} className={`${menuSurface} relative flex items-center gap-1`}>
         <button
           type="button"
+          aria-expanded={open}
           onMouseDown={(e) => {
             keepFocus(e);
             setOpen(!open);
           }}
-          className={`${iconButton} gap-1.5 px-2 text-ink`}
+          className={`${tool} w-36 justify-between px-3 max-sm:w-28 ${open ? toolOn : toolIdle}`}
         >
-          {state.block}
-          <span aria-hidden="true" className="text-[9px] text-ink-faint">▾</span>
+          <span className="truncate">{state.block}</span>
+          <Icon name="chevronDown" size={16}/>
         </button>
 
-        <span aria-hidden="true" className="mx-1 h-4 w-px bg-line"/>
+        <span aria-hidden="true" className="mx-1 h-6 w-px bg-line"/>
 
         {INLINE.map((btn) => (
           <button
@@ -89,18 +90,18 @@ export const BubbleToolbar = ({editor}) => {
               keepFocus(e);
               btn.run(editor.chain().focus()).run();
             }}
-            className={`${iconButton} ${btn.style} ${state[btn.name] ? "bg-ink/[0.08] text-ink" : "text-ink-soft"}`}
+            className={`${tool} ${btn.style} ${state[btn.name] ? toolOn : toolIdle}`}
           >
             {btn.label}
           </button>
         ))}
 
         {open && (
-          <div className={`${menuSurface} scroll-soft absolute left-0 top-full mt-1.5 max-h-64 w-52 overflow-y-auto`}>
+          <div className={`${menuSurface} scroll-soft absolute left-0 top-full mt-2 max-h-80 w-72 overflow-y-auto`}>
             {BLOCK_ITEMS.map((item, index) => (
               <div key={item.title}>
                 {(index === 0 || BLOCK_ITEMS[index - 1].group !== item.group) && (
-                  <p className={`${sectionLabel} px-2 pb-1 pt-1.5`}>{item.group}</p>
+                  <p className={`${sectionLabel} px-2 pb-2 ${index === 0 ? "pt-1" : "pt-4"}`}>{item.group}</p>
                 )}
                 <button
                   type="button"
@@ -109,10 +110,11 @@ export const BubbleToolbar = ({editor}) => {
                     applyBlock(item);
                     setOpen(false);
                   }}
-                  className={`${menuItem} w-full hover:bg-ink/5 ${item.title === state.block ? menuItemActive : ""}`}
+                  className={`${menuItem} ${item.title === state.block ? menuItemActive : ""}`}
                 >
-                  <span className={menuIcon}>{item.icon}</span>
+                  <MenuIcon icon={item.icon}/>
                   <span className={menuTitle}>{item.title}</span>
+                  {item.title === state.block && <Icon name="check" size={18}/>}
                 </button>
               </div>
             ))}

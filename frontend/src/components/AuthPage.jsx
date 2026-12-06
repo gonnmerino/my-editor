@@ -1,9 +1,7 @@
 import {useState} from "react";
 import {useAuth} from "../auth/AuthContext.jsx";
-import {sectionLabel} from "../utils/menuStyles.js";
-
-const inputClass =
-  "w-full rounded-ui border border-line bg-white px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-ink/40";
+import {btnPrimary, input, pageTitle, sectionLabel} from "../utils/menuStyles.js";
+import Brand from "./Brand.jsx";
 
 export default function AuthPage() {
   const {login, register} = useAuth();
@@ -32,53 +30,76 @@ export default function AuthPage() {
     }
   };
 
-  const switchMode = () => {
-    setMode(isLogin ? "register" : "login");
+  const selectMode = (next) => {
+    setMode(next);
     setError("");
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-6">
-      <section className="w-full max-w-sm">
-        <p className={`${sectionLabel} mb-3.5`}>my-editor</p>
-        <h1 className="mb-8 font-serif text-4xl font-medium leading-tight tracking-tight text-ink">
-          {isLogin ? "Iniciar sesión" : "Crear cuenta"}
-        </h1>
+    <main className="flex min-h-dvh flex-col bg-paper">
+      <header className="flex h-18 shrink-0 animate-rise items-center px-4 sm:px-6">
+        <Brand/>
+      </header>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {!isLogin && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="name" className={sectionLabel}>Nombre</label>
-              <input id="name" type="text" required value={name}
-                     onChange={(e) => setName(e.target.value)} className={inputClass}/>
+      <div className="grid flex-1 place-items-center px-4 pb-16 sm:px-6">
+        <section className="w-full max-w-md animate-rise rounded-ui border border-line bg-surface p-6 shadow-sm sm:p-8">
+          <div role="tablist" aria-label="Acceso" style={{animationDelay: "80ms"}} className="mb-8 flex animate-rise gap-1 rounded-ui bg-tint p-1">
+            {[["login", "Iniciar sesión"], ["register", "Crear cuenta"]].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => selectMode(value)}
+                className={`h-11 flex-1 cursor-pointer rounded-ui text-sm font-bold transition-all duration-500 ease-expo active:scale-95 active:duration-100 ${mode === value ? "bg-surface text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{animationDelay: "160ms"}} className="mb-8 animate-rise">
+            <div key={mode} className="flex animate-rise flex-col gap-2">
+              <h1 className={pageTitle}>
+                {isLogin ? "Bienvenido" : "Empecemos"}
+              </h1>
+              <p className="text-base text-ink-soft">
+                {isLogin ? "Entrá para seguir con tus notas y tu calendario." : "Creá tu cuenta para guardar tus notas."}
+              </p>
             </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className={sectionLabel}>Email</label>
-            <input id="email" type="email" required value={email}
-                   onChange={(e) => setEmail(e.target.value)} className={inputClass}/>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className={sectionLabel}>Contraseña</label>
-            <input id="password" type="password" required minLength={8} value={password}
-                   onChange={(e) => setPassword(e.target.value)} className={inputClass}/>
-          </div>
+          <form onSubmit={handleSubmit} style={{animationDelay: "240ms"}} className="animate-rise">
+            <div key={mode} className="flex animate-rise flex-col gap-5">
+              {!isLogin && (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="name" className={sectionLabel}>Nombre</label>
+                  <input id="name" type="text" required autoComplete="name" placeholder="Tu nombre" value={name}
+                         onChange={(e) => setName(e.target.value)} className={input}/>
+                </div>
+              )}
 
-          {error && <p role="alert" className="text-sm text-ink">{error}</p>}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="email" className={sectionLabel}>Email</label>
+                <input id="email" type="email" required autoComplete="email" placeholder="nombre@email.com" value={email}
+                       onChange={(e) => setEmail(e.target.value)} className={input}/>
+            </div>
 
-          <button type="submit" disabled={submitting}
-                  className="cursor-pointer rounded-ui bg-ink px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:cursor-default disabled:opacity-60">
-            {submitting ? "Un momento..." : isLogin ? "Entrar" : "Crear cuenta"}
-          </button>
-        </form>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password" className={sectionLabel}>Contraseña</label>
+              <input id="password" type="password" required minLength={8} autoComplete={isLogin ? "current-password" : "new-password"} placeholder="Mínimo 8 caracteres" value={password}
+                     onChange={(e) => setPassword(e.target.value)} className={input}/>
+            </div>
 
-        <button type="button" onClick={switchMode}
-                className="mt-6 cursor-pointer text-sm text-ink-soft hover:text-ink">
-          {isLogin ? "¿No tenés cuenta? Registrate" : "¿Ya tenés cuenta? Iniciá sesión"}
-        </button>
-      </section>
+            {error && <p role="alert" className="rounded-ui bg-red-600/10 px-4 py-3 text-sm font-semibold text-red-600">{error}</p>}
+
+            <button type="submit" disabled={submitting} className={`${btnPrimary} w-full`}>
+              {submitting ? "Un momento..." : isLogin ? "Entrar" : "Crear cuenta"}
+            </button>
+            </div>
+          </form>
+        </section>
+      </div>
     </main>
   );
 }

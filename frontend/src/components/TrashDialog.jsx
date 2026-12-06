@@ -1,0 +1,108 @@
+import {useEffect, useRef, useState} from "react";
+import {btnDanger, btnSoft, dialogTitle, modal, sectionLabel} from "../utils/menuStyles.js";
+import {apiFetch} from "../utils/client.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+
+export default function TrashDialog({open, onClose, onRestore}) {
+  const dialogRef = useRef(null);
+  const [trashed, setTrashed] = useState([]);
+  const [noteToPurge, setNoteToPurge] = useState(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const loadTrash = async () => {
+      const res = await apiFetch("/notes/trash");
+      if (!res.ok) return;
+      setTrashed(await res.json());
+    };
+    loadTrash();
+  }, [open]);
+
+  const restoreNote = async (id) => {
+    const res = await apiFetch(`/notes/${id}/restore`, {method: "POST"});
+    if (!res.ok) return;
+
+    const restored = await res.json();
+    setTrashed((prev) => prev.filter((note) => note.id !== id));
+    onRestore(restored);
+  };
+
+  const purgeNote = async () => {
+    const id = noteToPurge.id;
+    setNoteToPurge(null);
+    const res = await apiFetch(`/notes/${id}/permanent`, {method: "DELETE"});
+    if (!res.ok) return;
+
+    setTrashed((prev) => prev.filter((note) => note.id !== id));
+  };
+
+  const handleCancel = (e) => {
+    e.preventDefault();
+    onClose();
+  };
+
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) onClose();
+  };
+
+  return (
+    <>
+      <dialog
+        ref={dialogRef}
+        onCancel={handleCancel}
+        onClick={handleBackdropClick}
+        aria-labelledby="trash-title"
+        className={modal}
+      >
+        <div className="p-6">
+          <p className={`${sectionLabel} mb-3`}>Papelera</p>
+          <h2 id="trash-title" className={`${dialogTitle} mb-4`}>
+            Notas eliminadas
+          </h2>
+
+          {trashed.length === 0 ? (<p className="py-6 text-center text-sm text-ink-faint">La papelera está vacía</p>) : (
+            <ul className="flex max-h-72 flex-col gap-px overflow-y-auto">
+              {trashed.map((note) => (<li key={note.id} className="flex items-center gap-3 rounded-ui px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-ink">{note.title}</p>
+                    <p className="text-xs text-ink-faint">
+                      Eliminada el {new Date(note.deleted_at).toLocaleDateString("es-AR")}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" onClick={() => restoreNote(note.id)} className={btnSoft}>
+                      Restaurar
+                    </button>
+                    <button type="button" onClick={() => setNoteToPurge(note)} className={btnDanger}>
+                      Eliminar
+                    </button>
+                  </div>
+                </li>))}
+            </ul>)}
+
+          <div className="mt-6 flex justify-end">
+            <button type="button" onClick={onClose} className={btnSoft}>
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <ConfirmDialog
+        open={noteToPurge !== null}
+        title="¿Eliminar para siempre?"
+        message={`"${noteToPurge?.title || "Sin título"}" se borrará definitivamente. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar para siempre"
+        danger
+        onConfirm={purgeNote}
+        onCancel={() => setNoteToPurge(null)}
+      />
+    </>
+  );
+}

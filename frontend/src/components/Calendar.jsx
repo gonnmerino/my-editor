@@ -1,0 +1,269 @@
+import {useEffect, useMemo, useState} from "react";
+import {apiFetch} from "../utils/client.js";
+import {pageTitle, sectionLabel} from "../utils/menuStyles.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+import EventSidebar from "./EventSidebar.jsx";
+import Icon from "./Icon.jsx";
+import TopBar from "./TopBar.jsx";
+
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const MAX_VISIBLE = 3;
+const PERIOD_ORDER = {mañana: "09:00", tarde: "15:00", noche: "21:00"};
+
+const navButton = "grid h-11 cursor-pointer place-items-center rounded-ui px-4 text-sm font-bold text-ink-soft transition-all duration-500 ease-expo hover:bg-surface hover:text-ink active:scale-90 active:duration-100";
+
+const pad = (value) => String(value).padStart(2, "0");
+const toKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const firstOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
+const whenOf = (event) => event.time ?? event.period;
+const sortKey = (event) => event.time ?? PERIOD_ORDER[event.period] ?? "99:99";
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const emptyForm = (date) => ({id: null, title: "", date, time: "", period: ""});
+
+const monthName = new Intl.DateTimeFormat("es-AR", {month: "long"});
+const shortMonth = new Intl.DateTimeFormat("es-AR", {month: "short"});
+
+const buildDays = (monthStart) => {
+  const year = monthStart.getFullYear();
+  const month = monthStart.getMonth();
+  const offset = (monthStart.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const total = Math.ceil((offset + daysInMonth) / 7) * 7;
+  return Array.from({length: total}, (_, index) => new Date(year, month, 1 - offset + index));
+};
+
+export default function Calendar({sidebarOpen}) {
+  const [monthStart, setMonthStart] = useState(() => firstOfMonth(new Date()));
+  const [events, setEvents] = useState([]);
+  const [expanded, setExpanded] = useState(() => new Set());
+  const [reloadKey, setReloadKey] = useState(0);
+  const [toDelete, setToDelete] = useState(null);
+  const [form, setForm] = useState(() => emptyForm(toKey(new Date())));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  const days = useMemo(() => buildDays(monthStart), [monthStart]);
+  const from = toKey(days[0]);
+  const to = toKey(days[days.length - 1]);
+  const todayKey = toKey(new Date());
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const res = await apiFetch(`/events?from=${from}&to=${to}`);
+      if (res.ok && !cancelled) setEvents(await res.json());
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [from, to, reloadKey]);
+
+  const eventsByDay = useMemo(() => {
+    const map = new Map();
+    for (const event of [...events].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))) {
+      map.set(event.date, [...(map.get(event.date) ?? []), event]);
+    }
+    return map;
+  }, [events]);
+
+  const dayEvents = eventsByDay.get(form.date) ?? [];
+
+  const goToMonth = (delta) =>
+    setMonthStart(new Date(monthStart.getFullYear(), monthStart.getMonth() + delta, 1));
+
+  const toggleExpanded = (key) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const changeForm = (changes) => setForm((prev) => ({...prev, ...changes}));
+
+  const startEdit = (event) => {
+    setError(null);
+    setForm({id: event.id, title: event.title, date: event.date, time: event.time ?? "", period: event.period ?? ""});
+  };
+
+  const cancelEdit = () => {
+    setError(null);
+    setForm(emptyForm(form.date));
+  };
+
+  const pickDay = (key) => {
+    if (form.id === null) changeForm({date: key});
+  };
+
+  const save = async () => {
+    if (!form.title.trim()) return setError("Escribí un título");
+    if (!form.date) return setError("Elegí una fecha");
+
+    setSaving(true);
+    setError(null);
+    const body = {
+      title: form.title.trim(),
+      date: form.date,
+      time: form.time || null,
+      period: form.time ? null : form.period || null,
+    };
+    const res = await apiFetch(form.id ? `/events/${form.id}` : "/events", {
+      method: form.id ? "PATCH" : "POST",
+      body: JSON.stringify(body),
+    });
+    setSaving(false);
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      return setError(data.error ?? "No se pudo guardar el evento");
+    }
+
+    if (form.date < from || form.date > to) {
+      const [year, month] = form.date.split("-").map(Number);
+      setMonthStart(new Date(year, month - 1, 1));
+    }
+    setReloadKey((key) => key + 1);
+    setForm(emptyForm(form.date));
+  };
+
+  const removeEvent = async () => {
+    const res = await apiFetch(`/events/${toDelete.id}`, {method: "DELETE"});
+    if (res.ok) {
+      setEvents((prev) => prev.filter((event) => event.id !== toDelete.id));
+      if (form.id === toDelete.id) setForm(emptyForm(form.date));
+    }
+    setToDelete(null);
+  };
+
+  return (
+    <>
+      <TopBar sidebarOpen={sidebarOpen}/>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-6 overflow-y-auto px-4 pb-40 pt-2 md:px-8 xl:flex-row">
+        <section className="flex w-full min-w-0 flex-1 animate-rise flex-col gap-4">
+          <header className="flex flex-wrap items-center gap-4">
+            <h1 className={pageTitle}>
+              {capitalize(monthName.format(monthStart))} <span className="text-ink-faint">{monthStart.getFullYear()}</span>
+            </h1>
+            <div className="ml-auto flex gap-1 rounded-ui bg-tint p-1">
+              <button type="button" aria-label="Mes anterior" onClick={() => goToMonth(-1)} className={navButton}><Icon name="chevronLeft"/></button>
+              <button type="button" onClick={() => setMonthStart(firstOfMonth(new Date()))} className={navButton}>Hoy</button>
+              <button type="button" aria-label="Mes siguiente" onClick={() => goToMonth(1)} className={navButton}><Icon name="chevronRight"/></button>
+            </div>
+          </header>
+
+          <div className="overflow-hidden rounded-ui border border-line bg-surface shadow-sm">
+            <div className="grid grid-cols-7 border-b border-line">
+              {WEEKDAYS.map((name) => (
+                <p key={name} className={`${sectionLabel} py-3 text-center md:pl-2 md:pr-3 md:text-right`}>{name}</p>
+              ))}
+            </div>
+
+            <div className="grid auto-rows-[4rem] grid-cols-7 gap-px bg-line md:auto-rows-[minmax(7.5rem,1fr)]">
+              {days.map((day) => {
+                const key = toKey(day);
+                const inMonth = day.getMonth() === monthStart.getMonth();
+                const list = eventsByDay.get(key) ?? [];
+                const isExpanded = expanded.has(key);
+                const visible = isExpanded ? list : list.slice(0, MAX_VISIBLE);
+                const hidden = list.length - visible.length;
+                const isToday = key === todayKey;
+                const isPicked = key === form.date;
+
+                let numberStyle = "font-semibold text-ink-faint";
+                if (isToday) numberStyle = "bg-ink font-bold text-on-ink";
+                else if (inMonth) numberStyle = "font-bold text-ink";
+
+                return (
+                  <div
+                    key={key}
+                    onClick={() => pickDay(key)}
+                    className={`flex min-w-0 cursor-pointer flex-col gap-1 p-1 transition-colors duration-300 hover:bg-paper md:p-2 ${isPicked ? "bg-tint" : inMonth ? "bg-surface" : "bg-paper"}`}
+                  >
+                    <span className={`mx-auto grid h-8 min-w-8 place-items-center rounded-ui px-2 text-sm md:ml-auto md:mr-0 ${numberStyle}`}>
+                      {day.getDate() === 1 ? `1 ${shortMonth.format(day).replace(".", "")}` : day.getDate()}
+                    </span>
+
+                    <div className="flex justify-center gap-1 md:hidden">
+                      {list.slice(0, MAX_VISIBLE).map((event) => (
+                        <span key={event.id} className="h-1.5 w-1.5 rounded-full bg-ink"/>
+                      ))}
+                    </div>
+
+                    <div className="hidden flex-col gap-1 md:flex">
+                      {visible.map((event) => {
+                        const selected = event.id === form.id;
+                        return (
+                          <button
+                            key={event.id}
+                            type="button"
+                            title={event.title}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startEdit(event);
+                            }}
+                            className={`flex h-7 w-full min-w-0 cursor-pointer items-center gap-1 rounded-ui px-3 text-left text-xs font-bold transition-all duration-500 ease-expo hover:scale-105 active:scale-95 active:duration-100 ${selected ? "bg-ink text-on-ink" : "bg-tint text-ink"}`}
+                          >
+                            {whenOf(event) && <span className={`shrink-0 font-semibold ${selected ? "text-on-ink/70" : "text-ink-soft"}`}>{whenOf(event)}</span>}
+                            <span className="truncate">{event.title}</span>
+                          </button>
+                        );
+                      })}
+                      {(hidden > 0 || (isExpanded && list.length > MAX_VISIBLE)) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpanded(key);
+                          }}
+                          className="cursor-pointer px-2 text-left text-xs font-bold text-ink-faint transition-colors duration-300 hover:text-ink"
+                        >
+                          {isExpanded ? "Ver menos" : `+${hidden} más`}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <ul aria-label="Eventos del día" className="flex flex-col gap-2 md:hidden">
+            {dayEvents.map((event) => (
+              <li key={event.id}>
+                <button
+                  type="button"
+                  onClick={() => startEdit(event)}
+                  className={`flex h-12 w-full cursor-pointer items-center gap-3 rounded-ui px-4 text-left text-sm font-bold transition-all duration-500 ease-expo active:scale-95 active:duration-100 ${event.id === form.id ? "bg-ink text-on-ink" : "bg-tint text-ink"}`}
+                >
+                  {whenOf(event) && <span className={`shrink-0 font-semibold ${event.id === form.id ? "text-on-ink/70" : "text-ink-soft"}`}>{whenOf(event)}</span>}
+                  <span className="truncate">{event.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <EventSidebar
+          form={form}
+          onChange={changeForm}
+          onSave={save}
+          onDelete={() => setToDelete({id: form.id, title: form.title, time: form.time || null, period: form.period || null})}
+          onCancel={cancelEdit}
+          saving={saving}
+          error={error}
+        />
+
+        <ConfirmDialog
+          open={toDelete !== null}
+          title="¿Eliminar evento?"
+          message={toDelete ? `"${toDelete.title}"${whenOf(toDelete) ? ` (${whenOf(toDelete)})` : ""} se va a quitar del calendario.` : ""}
+          confirmLabel="Eliminar"
+          danger
+          onConfirm={removeEvent}
+          onCancel={() => setToDelete(null)}
+        />
+      </div>
+    </>
+  );
+}
