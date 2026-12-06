@@ -10,11 +10,12 @@ import TaskItem from "@tiptap/extension-task-item";
 import {TableKit} from "@tiptap/extension-table";
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import Collaboration from '@tiptap/extension-collaboration'
-import {useEffect, useRef} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import { getFreshAccessToken } from './utils/client.js'
 
 export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly}) => {
     const seeded = useRef(false)
+    const [synced, setSynced] = useState(false)
     useEffect(() => {
         const provider = new HocuspocusProvider({
             url: import.meta.env.VITE_HOCUSPOCUS_URL,
@@ -22,6 +23,7 @@ export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly}) => {
             document: ydoc,
             token: () => getFreshAccessToken(),
             onSynced() {
+                setSynced(true)
                 if (seeded.current) return
                 seeded.current = true
                 if (editor.isEmpty && content) {
@@ -46,12 +48,20 @@ export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly}) => {
         editable: !readOnly,
         onUpdate: ({editor}) => onContentChange(editor.getMarkdown()),
     })
-    //console.log("Tiptap se dibuja", !!editor)
-    if (!editor) return null
+    const preview = useEditor({
+        extensions: [StarterKit, Highlight, Markdown, TaskList, TaskItem, TableKit],
+        content,
+        contentType: 'markdown',
+        editable: false,
+    })
+    if (!editor || !preview) return null
 
     return (
         <>
-            <EditorContent editor={editor}/>
+            {!synced && <EditorContent editor={preview}/>}
+            <div className={synced ? "" : "hidden"}>
+                <EditorContent editor={editor}/>
+            </div>
             <BubbleToolbar editor={editor}/>
             <TableContextMenu editor={editor}/>
         </>
