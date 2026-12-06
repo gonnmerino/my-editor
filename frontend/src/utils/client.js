@@ -35,6 +35,9 @@ async function requestRefresh() {
     const data = await res.json()
     accessToken = data.accessToken
     return data
+  } catch {
+    accessToken = null
+    return null
   } finally {
     refreshing = null
   }

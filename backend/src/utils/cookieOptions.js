@@ -1,6 +1,8 @@
 export const refreshCookieOptions = {
   httpOnly: true,
-  sameSite: 'lax',
+  get sameSite() {
+    return process.env.COOKIE_SAME_SITE || 'lax';
+  },
   get secure() {
     return process.env.COOKIE_SECURE === 'true';
   },

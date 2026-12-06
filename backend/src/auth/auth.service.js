@@ -12,6 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { RefreshTokenEntity } from './refresh-token.entity';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
+const REUSE_GRACE_MS = 30_000;
+
 @Injectable()
 @Dependencies(
   UsersService,
@@ -98,7 +100,8 @@ export class AuthService {
     });
     if (!row) throw new UnauthorizedException({ error: 'No hay token' });
 
-    if (row.revoked_at != null) {
+    const reused = row.revoked_at != null;
+    if (reused && Date.now() - row.revoked_at.getTime() > REUSE_GRACE_MS) {
       await this.refreshTokenRepository.update(
         { user: { id: row.user.id }, revoked_at: IsNull() },
         { revoked_at: new Date() },
@@ -109,10 +112,12 @@ export class AuthService {
       throw new UnauthorizedException({ error: 'No hay token' });
     }
 
-    await this.refreshTokenRepository.update(
-      { id: row.id },
-      { revoked_at: new Date() },
-    );
+    if (!reused) {
+      await this.refreshTokenRepository.update(
+        { id: row.id },
+        { revoked_at: new Date() },
+      );
+    }
 
     const { token, tokenHash } = this.generateRefreshToken();
     await this.refreshTokenRepository.insert({
