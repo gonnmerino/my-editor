@@ -1,8 +1,9 @@
-import {menuTitle, navItem, navItemActive, sectionLabel} from "../utils/menuStyles.js";
+import {menuItemCompact, menuSurface, menuTitle, navItem, navItemActive, sectionLabel} from "../utils/menuStyles.js";
 import {useAuth} from "../auth/AuthContext.jsx";
 import {useState} from "react";
 import Brand from "./Brand.jsx";
 import Icon from "./Icon.jsx";
+import SettingsDialog from "./SettingsDialog.jsx";
 import TrashDialog from "./TrashDialog.jsx";
 
 const iconButton = "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-90 active:duration-100";
@@ -12,6 +13,7 @@ const noteButton = "flex h-11 cursor-pointer items-center gap-3 rounded-ui text-
 export default function Sidebar({open, view, notes, activeId, onClose, onSearch, onSelect, onHome, onCalendar, onNewNote, togglePinned, onRestore}) {
   const {user, logout} = useAuth()
   const [trashOpen, setTrashOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const sections = [
     {title: "Fijadas", list: notes.filter((note) => note.is_pinned)},
     {title: "Notas", list: notes.filter((note) => !note.is_pinned)},
@@ -87,15 +89,28 @@ export default function Sidebar({open, view, notes, activeId, onClose, onSearch,
 
             <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestore={onRestore}/>
 
-            <footer className="flex items-center gap-3 border-t border-ink/10 pl-2 pt-2">
-              <span
-                aria-hidden="true"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-ui bg-ink text-sm font-extrabold text-on-ink">
-                {user.name.charAt(0).toUpperCase()}
-              </span>
-              <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{user.name}</p>
-              <button type="button" onClick={logout} aria-label="Cerrar sesión" className={iconButton}>
-                <Icon name="logout"/>
+            <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)}/>
+
+            <footer className="group relative border-t border-ink/10 pt-2">
+              <div className="absolute inset-x-0 bottom-full hidden pb-2 group-focus-within:block group-hover:block">
+                <div className={`${menuSurface} flex flex-col gap-1`}>
+                  <button type="button" onClick={() => setSettingsOpen(true)} className={menuItemCompact}>
+                    <Icon name="settings"/>
+                    <span className={menuTitle}>Configuración</span>
+                  </button>
+                  <button type="button" onClick={logout} className={menuItemCompact}>
+                    <Icon name="logout"/>
+                    <span className={menuTitle}>Cerrar sesión</span>
+                  </button>
+                </div>
+              </div>
+              <button type="button" onClick={(e) => e.currentTarget.focus()} aria-label="Menú de usuario" className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-ui px-2 text-left transition-colors duration-300 hover:bg-ink/[0.06]">
+                <span
+                  aria-hidden="true"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-ui bg-ink text-sm font-extrabold text-on-ink">
+                  {user.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{user.name}</span>
               </button>
             </footer>
           </div>

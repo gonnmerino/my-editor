@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {btnPrimary, btnSoft, input, sectionLabel} from "../utils/menuStyles.js";
+import {btnPrimary, btnSoft, glass, input, sectionLabel} from "../utils/menuStyles.js";
 
 export default function ShareMenu({link, role, onClose}) {
   const [copied, setCopied] = useState(false);
@@ -15,7 +15,7 @@ export default function ShareMenu({link, role, onClose}) {
   };
 
   return (
-    <div className="absolute right-4 top-16 z-20 w-[calc(100vw-2rem)] max-w-sm animate-sheet rounded-ui border border-line bg-surface p-5 text-ink shadow-lift sm:right-6">
+    <div className={`absolute right-4 top-16 z-20 w-[calc(100vw-2rem)] max-w-sm rounded-ui p-5 text-ink sm:right-6 ${glass} animate-sheet`}>
       <p className={`${sectionLabel} mb-2`}>{isReader ? "Enlace de lectura" : "Enlace de colaboración"}</p>
       <p className="mb-3 text-sm text-ink-soft">
         {isReader

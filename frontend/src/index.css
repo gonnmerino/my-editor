@@ -51,7 +51,6 @@
   --animate-rise: rise 800ms var(--ease-expo) both;
   --animate-sheet: sheet 800ms var(--ease-spring) both;
   --animate-island: island 800ms var(--ease-spring) 100ms both;
-  --animate-menu: menu 400ms var(--ease-expo) both;
   --animate-pop: pop 800ms var(--ease-spring) 400ms both;
 
   @keyframes rise {
@@ -72,13 +71,6 @@
     from {
       opacity: 0;
       transform: scale(0.55, 0.3);
-    }
-  }
-
-  @keyframes menu {
-    from {
-      opacity: 0;
-      transform: translateY(-8px) scale(0.96);
     }
   }
 

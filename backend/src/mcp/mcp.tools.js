@@ -102,7 +102,7 @@ export function registerNoteTools(server, userId, notesService, context = {}) {
     },
     guarded(async ({ title, content }) => {
       const note = await notesService.createNote(userId, { title, content, is_pinned: false });
-      notify({ kind: 'created', noteId: note.id, title: note.title, text: content });
+      notify({ type: 'created', noteId: note.id, title: note.title, text: content });
       return textResult({ id: note.id, title: note.title });
     }),
   );
@@ -121,7 +121,7 @@ export function registerNoteTools(server, userId, notesService, context = {}) {
       const note = await notesService.personalNoteFromUser(userId, note_id);
       if (!note) return errorResult('Nota no encontrada');
       await notesService.replaceContentWithSnapshot(userId, note_id, joinMarkdown(note.content, text), batchId);
-      notify({ kind: 'appended', noteId: note.id, title: note.title, text });
+      notify({ type: 'appended', noteId: note.id, title: note.title, text });
       return textResult({ ok: true, id: note.id, title: note.title });
     }),
   );
@@ -146,7 +146,7 @@ export function registerNoteTools(server, userId, notesService, context = {}) {
         return errorResult(`old_text aparece ${occurrences} veces. Incluí más contexto para que sea único.`);
       const content = note.content.replace(old_text, () => new_text);
       await notesService.replaceContentWithSnapshot(userId, note_id, content, batchId);
-      notify({ kind: 'replaced', noteId: note.id, title: note.title, text: new_text, removed: old_text });
+      notify({ type: 'replaced', noteId: note.id, title: note.title, text: new_text, removed: old_text });
       return textResult({ ok: true, id: note.id, title: note.title });
     }),
   );

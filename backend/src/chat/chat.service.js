@@ -24,8 +24,7 @@ const MAX_LINE_LENGTH = 120;
 const LIST_MARKER = /^([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?/;
 const UNAVAILABLE = 'El chat no está disponible en este momento. Probá de nuevo en un rato.';
 
-const toLines = (text) =>
-  (text ?? '')
+const toLines = (text) => (text ?? '')
     .split('\n')
     .map((line) => line.trim().replace(LIST_MARKER, ''))
     .filter(Boolean)
@@ -34,7 +33,7 @@ const toLines = (text) =>
 const CALENDAR_KEY = 'calendar';
 
 const summarize = (event) => {
-  if (event.kind === 'event') return [event.text];
+  if (event.type === 'event') return [event.text];
   const previous = new Set(toLines(event.removed));
   const current = toLines(event.text);
   const added = current.filter((line) => !previous.has(line));
@@ -83,8 +82,8 @@ export class ChatService {
     }
   }
 
-  async undo(userId, { kind, note_id, batch_id, created }) {
-    if (kind === 'calendar') return this.eventsService.removeBatch(userId, batch_id);
+  async undo(userId, { type, note_id, batch_id, created }) {
+    if (type === 'calendar') return this.eventsService.removeBatch(userId, batch_id);
     if (!note_id) throw new BadRequestException({ error: 'Falta note_id' });
     if (created) return this.notesService.deleteNote(userId, note_id);
     return this.notesService.undoBatch(userId, note_id, batch_id);
@@ -94,16 +93,16 @@ export class ChatService {
     const batchId = randomUUID();
     const changes = new Map();
     const onChange = (event) => {
-      const isEvent = event.kind === 'event';
+      const isEvent = event.type === 'event';
       const key = isEvent ? CALENDAR_KEY : event.noteId;
       const entry = changes.get(key) ?? {
-        kind: isEvent ? 'calendar' : 'note',
+        type: isEvent ? 'calendar' : 'note',
         note_id: key,
         title: isEvent ? 'Calendario' : event.title,
         created: false,
         lines: [],
       };
-      entry.created = entry.created || event.kind === 'created';
+      entry.created = entry.created || event.type === 'created';
       entry.lines.push(...summarize(event));
       entry.lines = entry.lines.slice(0, MAX_LINES);
       changes.set(key, entry);

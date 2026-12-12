@@ -70,36 +70,33 @@ export class CollabService {
     this.logger.log(`Collab escuchando en el puerto ${port}`);
   }
 
-  async replaceNoteMarkdown(noteId, markdown) {
+  async editDocument(noteId, edit) {
     const connection = await this.server.hocuspocus.openDirectConnection(noteId, {
       direct: true,
     });
     try {
-      await connection.transact((document) => {
-        replaceFragmentWithMarkdown(document.getXmlFragment('default'), markdown);
-      });
+      await connection.transact(edit);
     } finally {
       await connection.disconnect();
     }
+  }
+
+  replaceNoteMarkdown(noteId, markdown) {
+    return this.editDocument(noteId, (document) => {
+      replaceFragmentWithMarkdown(document.getXmlFragment('default'), markdown);
+    });
   }
 
   hasLiveDocument(noteId) {
     return Boolean(this.server?.hocuspocus.documents.has(noteId));
   }
 
-  async replaceNoteTitle(noteId, title) {
-    const connection = await this.server.hocuspocus.openDirectConnection(noteId, {
-      direct: true,
+  replaceNoteTitle(noteId, title) {
+    return this.editDocument(noteId, (document) => {
+      const text = document.getText('title');
+      text.delete(0, text.length);
+      text.insert(0, title);
     });
-    try {
-      await connection.transact((document) => {
-        const text = document.getText('title');
-        text.delete(0, text.length);
-        text.insert(0, title);
-      });
-    } finally {
-      await connection.disconnect();
-    }
   }
 
   disconnectUser(noteId, userId) {

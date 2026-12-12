@@ -1,5 +1,6 @@
-export const menuSurface =
-  "animate-menu rounded-ui border border-ink/10 bg-surface/90 p-2 shadow-lift backdrop-blur-xl backdrop-saturate-150";
+export const glass = "border border-ink/10 bg-surface/70 shadow-lift backdrop-blur-xl backdrop-saturate-150";
+
+export const menuSurface = `${glass} animate-sheet rounded-ui p-2`;
 
 export const menuItem =
   "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-ui px-2 py-1.5 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
@@ -25,8 +26,6 @@ export const sectionLabel =
 
 export const pageTitle = "text-[32px] font-extrabold leading-9 tracking-[-0.03em] text-ink sm:text-[40px] sm:leading-[44px]";
 export const dialogTitle = "text-2xl font-extrabold tracking-tight text-ink";
-
-export const glass = "border border-ink/10 bg-surface/70 shadow-lift backdrop-blur-xl backdrop-saturate-150";
 
 export const navItem =
   "flex h-11 cursor-pointer items-center gap-3 rounded-ui px-4 text-left text-sm font-bold text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-95 active:duration-100";

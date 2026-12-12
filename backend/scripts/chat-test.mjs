@@ -174,13 +174,13 @@ try {
   check('otro usuario no puede deshacer -> 404', other.status === 404);
 
   const planned = await chat('mates');
-  check('evento: un chip de calendario', planned.body.changes.length === 1 && planned.body.changes[0].kind === 'calendar' && planned.body.changes[0].lines[0].includes('ZZ mates con Ana') && planned.body.changes[0].lines[0].includes('tarde'), JSON.stringify(planned.body.changes));
+  check('evento: un chip de calendario', planned.body.changes.length === 1 && planned.body.changes[0].type === 'calendar' && planned.body.changes[0].lines[0].includes('ZZ mates con Ana') && planned.body.changes[0].lines[0].includes('tarde'), JSON.stringify(planned.body.changes));
   const { rows: storedEvents } = await db.query(`select date::text as date, period from events where user_id = $1 and title = 'ZZ mates con Ana'`, [user.id]);
   check('evento guardado con fecha y momento', storedEvents.length === 1 && storedEvents[0].date === '2031-03-14' && storedEvents[0].period === 'tarde', JSON.stringify(storedEvents));
-  const undoCalendar = await undo({ kind: 'calendar', batch_id: planned.body.batch_id });
+  const undoCalendar = await undo({ type: 'calendar', batch_id: planned.body.batch_id });
   const { rows: goneEvents } = await db.query(`select id from events where user_id = $1 and title = 'ZZ mates con Ana'`, [user.id]);
   check('deshacer calendario borra los eventos del lote', undoCalendar.status === 200 && goneEvents.length === 0);
-  check('deshacer calendario dos veces -> 404', (await undo({ kind: 'calendar', batch_id: planned.body.batch_id })).status === 404);
+  check('deshacer calendario dos veces -> 404', (await undo({ type: 'calendar', batch_id: planned.body.batch_id })).status === 404);
 
   const nothing = await chat('solo texto');
   check('mensaje sin herramientas -> sin cambios', nothing.status === 200 && nothing.body.changes.length === 0);

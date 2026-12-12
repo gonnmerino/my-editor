@@ -31,7 +31,7 @@ export function registerEventTools(server, userId, eventsService, context = {}) 
       const { event, duplicate } = await eventsService.createEvent(userId, { title, date, time, period }, batchId);
       if (!duplicate) {
         const when = event.time ?? event.period;
-        notify({ kind: 'event', text: `${shortDate(event.date)}${when ? ` · ${when}` : ''} — ${event.title}` });
+        notify({ type: 'event', text: `${shortDate(event.date)}${when ? ` · ${when}` : ''} — ${event.title}` });
       }
       return textResult({ ok: true, duplicate, event });
     }),

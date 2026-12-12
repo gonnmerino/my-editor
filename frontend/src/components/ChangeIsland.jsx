@@ -20,7 +20,7 @@ export default function ChangeIsland({result, onResult, onOpenNote, onOpenCalend
     setError(null);
     const res = await apiFetch("/chat/undo", {
       method: "POST",
-      body: JSON.stringify({kind: change.kind, note_id: change.note_id, batch_id: result.batch_id, created: change.created}),
+      body: JSON.stringify({type: change.type, note_id: change.note_id, batch_id: result.batch_id, created: change.created}),
     });
     setBusyId(null);
 
@@ -51,7 +51,7 @@ export default function ChangeIsland({result, onResult, onOpenNote, onOpenCalend
         {result.changes.map((change) => (
           <li key={change.note_id} className="flex flex-wrap items-center gap-3 rounded-ui px-4 py-3 transition-colors duration-300 hover:bg-on-ink/10">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-ui bg-on-ink/15">
-              <Icon name={change.kind === "calendar" ? "calendar" : "file"}/>
+              <Icon name={change.type === "calendar" ? "calendar" : "file"}/>
             </span>
             <div className="min-w-0 flex-1 basis-40">
               <p className="truncate text-sm font-bold">{change.title || "Sin título"}</p>
@@ -61,7 +61,7 @@ export default function ChangeIsland({result, onResult, onOpenNote, onOpenCalend
             </div>
             {!change.undone && (
               <>
-                <button type="button" onClick={() => (change.kind === "calendar" ? onOpenCalendar() : onOpenNote(change.note_id))} className={action}>
+                <button type="button" onClick={() => (change.type === "calendar" ? onOpenCalendar() : onOpenNote(change.note_id))} className={action}>
                   Abrir
                 </button>
                 <button type="button" disabled={busyId === change.note_id} onClick={() => undo(change)} className={action}>
