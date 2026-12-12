@@ -10,7 +10,16 @@ import MembersDialog from "./components/MembersDialog.jsx";
 import Dock from "./components/Dock.jsx";
 import SearchDialog from "./components/SearchDialog.jsx";
 
+const SYNC_INTERVAL_MS = 10000
+
 const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches
+
+async function fetchNotes() {
+  const res = await apiFetch("/notes")
+  if (!res.ok) return null
+  const sharedRes = await apiFetch("/sharing/shared")
+  return [...await res.json(), ...(sharedRes.ok ? await sharedRes.json() : [])]
+}
 
 export default function App() {
   const [activeNote, setActiveNote] = useState();
@@ -34,13 +43,36 @@ export default function App() {
   }, [])
 
   const loadNotes = useCallback(async () => {
-    const res = await apiFetch("/notes")
-    if (!res.ok) return
-    const own = await res.json()
-    const sharedRes = await apiFetch("/sharing/shared")
-    const shared = sharedRes.ok ? await sharedRes.json() : []
-    setNotes([...own, ...shared])
+    const fresh = await fetchNotes()
+    if (fresh) setNotes(fresh)
   }, [])
+
+  const syncNotes = useCallback(async () => {
+    const fresh = await fetchNotes()
+    if (!fresh) return
+    setNotes((prev) => {
+      const known = new Map(prev.map((note) => [note.id, note]))
+      return fresh.map((note) => known.get(note.id) ?? note)
+    })
+  }, [])
+
+  const noteIds = notes.map((note) => note.id).sort().join()
+
+  useEffect(() => {
+    const refresh = async () => {
+      if (document.hidden) return
+      const res = await apiFetch("/notes/ids")
+      if (!res.ok) return
+      const ids = await res.json()
+      if (ids.sort().join() !== noteIds) syncNotes()
+    }
+    const timer = setInterval(refresh, SYNC_INTERVAL_MS)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [noteIds, syncNotes])
 
   useEffect(() => {
     const joinFromUrl = async () => {
@@ -154,7 +186,7 @@ export default function App() {
     if (!res.ok) return
 
     const created = await res.json()
-    setNotes((prev) => [...prev, created])
+    setNotes((prev) => [created, ...prev])
     setActiveNote(created.id)
     closeSidebarOnMobile();
   }

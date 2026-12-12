@@ -31,6 +31,19 @@ export class NotesService {
     });
   }
 
+  async noteIdsFromUser(userId) {
+    const own = await this.notesRepository.find({
+      where: { user: { id: userId } },
+      select: { id: true },
+    });
+    const memberships = await this.noteMemberRepository.find({
+      where: { user: { id: userId } },
+      relations: { note: true },
+      select: { id: true, note: { id: true } },
+    });
+    return [...own, ...memberships.map((member) => member.note).filter(Boolean)].map((note) => note.id);
+  }
+
   async createNote(userId, data) {
     const title = await this.nextAvailableTitle(userId, data.title || 'Titulo');
     return this.notesRepository.save({

@@ -26,6 +26,12 @@ export class NotesController {
     return this.notesService.allNotesFromUser(req.user.id);
   }
 
+  @Get('ids')
+  @Bind(Req())
+  async noteIdsFromUser(req) {
+    return this.notesService.noteIdsFromUser(req.user.id);
+  }
+
   @Post()
   @Bind(Req(), Body({ schema: createNoteSchema}))
   async createNote(req, body) {
