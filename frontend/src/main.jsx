@@ -1,23 +1,29 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import {StrictMode} from 'react'
+import {createRoot} from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import AdminApp from './admin/AdminApp.jsx'
 import {AuthProvider} from './auth/AuthContext.jsx'
 import AuthGate from './components/AuthGate.jsx'
 import PublicNote from './PublicNote.jsx'
-
-const isPublicView = window.location.pathname.startsWith('/view/')
+import {BrowserRouter, Route, Routes} from "react-router";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {isPublicView ? (
-      <PublicNote />
-    ) : (
-      <AuthProvider>
-        <AuthGate>
-          <App />
-        </AuthGate>
-      </AuthProvider>
-    )}
+    <BrowserRouter>
+      <Routes>
+        <Route path="/view/*" element={<PublicNote/>}/>
+        <Route path="*" element={
+          <AuthProvider>
+            <AuthGate>
+              <Routes>
+                <Route path="/admin/*" element={<AdminApp/>}/>
+                <Route path="*" element={<App/>}/>
+              </Routes>
+            </AuthGate>
+          </AuthProvider>
+        }/>
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 )

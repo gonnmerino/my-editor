@@ -5,11 +5,11 @@ import Icon from "./Icon.jsx";
 import SettingsDialog from "./SettingsDialog.jsx";
 import TrashDialog from "./TrashDialog.jsx";
 
-const row = "flex h-12 w-full cursor-pointer items-center gap-3 rounded-ui px-4 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
+const row = "flex h-11 w-full cursor-pointer items-center gap-3 rounded-ui px-4 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
 
-const item =`${navItem} max-lg:h-16 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-1.5 max-lg:text-[11px]`;
+const item =`${navItem} max-lg:h-16 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:px-2 max-lg:text-xs`;
 
-export default function Dock({visible, view, notes, activeId, onOpenSidebar, onHome, onCalendar, onSearch, onNewNote, onSelect, onRestore, togglePinned}) {
+export default function Dock({visible, view, notes, activeId, onOpenSidebar, onHome, onCalendar, onAdmin, onSearch, onNewNote, onSelect, onRestore, togglePinned}) {
   const {user, logout} = useAuth()
   const [panel, setPanel] = useState(null)
   const [trashOpen, setTrashOpen] = useState(false)
@@ -33,12 +33,18 @@ export default function Dock({visible, view, notes, activeId, onOpenSidebar, onH
       <div
         inert={!visible}
         onKeyDown={(e) => e.key === "Escape" && closePanel()}
-        className={`absolute inset-x-2 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 mx-auto flex flex-col gap-2 transition duration-700 ease-spring lg:inset-x-0 lg:bottom-6 lg:w-fit ${visible ? "" : "translate-y-8 scale-90 opacity-0"}`}
+        className={`absolute inset-x-2 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 print:hidden mx-auto flex flex-col gap-2 transition duration-700 ease-spring lg:inset-x-0 lg:bottom-6 lg:w-fit ${visible ? "" : "translate-y-8 scale-90 opacity-0"}`}
       >
         {(notesOpen || userOpen) && <div onClick={closePanel} aria-hidden="true" className="fixed inset-0"/>}
         {userOpen && (
           <div role="dialog" aria-label="Cuenta" className={`${menuSurface} absolute bottom-full left-0 mb-2 flex w-64 flex-col gap-1 p-3`}>
             <p className="truncate px-4 pb-2 pt-1 text-sm font-bold text-ink">{user.name}</p>
+            {user.role === "admin" && (
+              <button type="button" onClick={run(onAdmin)} className={row}>
+                <Icon name="users"/>
+                <span className={menuTitle}>Administración</span>
+              </button>
+            )}
             <button type="button" onClick={run(() => setSettingsOpen(true))} className={row}>
               <Icon name="settings"/>
               <span className={menuTitle}>Configuración</span>
@@ -61,7 +67,7 @@ export default function Dock({visible, view, notes, activeId, onOpenSidebar, onH
                       {list.map((note) => (
                         <li key={note.id} className={`flex items-center rounded-ui transition-colors duration-300 hover:bg-ink/[0.06] ${note.id === activeId ? menuItemActive : ""}`}>
                           {!note.shared_role && (
-                            <button type="button" onClick={() => togglePinned(note.id)} aria-label={note.is_pinned ? "Desfijar nota" : "Fijar nota"} className={`grid h-12 w-12 shrink-0 cursor-pointer place-items-center transition-colors duration-300 hover:text-ink ${note.is_pinned ? "text-ink" : "text-ink-faint"}`}>
+                            <button type="button" onClick={() => togglePinned(note.id)} aria-label={note.is_pinned ? "Desfijar nota" : "Fijar nota"} className={`grid h-11 w-11 shrink-0 cursor-pointer place-items-center transition-colors duration-300 hover:text-ink ${note.is_pinned ? "text-ink" : "text-ink-faint"}`}>
                               <Icon name="pin" filled={note.is_pinned}/>
                             </button>
                           )}
@@ -81,7 +87,7 @@ export default function Dock({visible, view, notes, activeId, onOpenSidebar, onH
             </div>
           </>
         )}
-        <nav aria-label="Principal" className={`${glass} relative flex items-center gap-1 rounded-ui p-2 max-lg:gap-0.5`}>
+        <nav aria-label="Principal" className={`${glass} relative flex items-center gap-1 rounded-ui p-2 max-lg:gap-1`}>
           <button type="button" onClick={togglePanel("user")} aria-label="Cuenta" aria-expanded={userOpen} className={`grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-sm font-extrabold transition-all duration-500 ease-expo hover:bg-ink/[0.12] active:scale-90 active:duration-100 max-lg:hidden ${userOpen ? "bg-ink/[0.14] text-ink" : "bg-ink/[0.08] text-ink-soft"}`}>
             {user.name.charAt(0).toUpperCase()}
           </button>

@@ -71,7 +71,11 @@ export class SharingService {
         role: true,
         note: { id: true, title: true, content: true },
       },
-      where: { token_hash: this.calcHash(token), revoked_at: IsNull() },
+      where: {
+        token_hash: this.calcHash(token),
+        revoked_at: IsNull(),
+        note: { user: { banned_at: IsNull() } },
+      },
       relations: { note: true },
     });
     if (!link || !link.note || link.role !== 'lector')
@@ -85,7 +89,8 @@ export class SharingService {
       where: { token_hash: this.calcHash(token), revoked_at: IsNull() },
       relations: { note: { user: true } },
     });
-    if (!link || !link.note) throw new NotFoundException({ error: 'Enlace no válido' });
+    if (!link || !link.note || link.note.user.banned_at)
+      throw new NotFoundException({ error: 'Enlace no válido' });
 
     const note = link.note;
     if (note.user.id === userId) return { noteId: note.id };
@@ -120,7 +125,7 @@ export class SharingService {
           deleted_at: true,
         },
       },
-      where: { user: { id: userId } },
+      where: { user: { id: userId }, note: { user: { banned_at: IsNull() } } },
       relations: { note: true },
     });
     return members

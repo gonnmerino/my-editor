@@ -37,7 +37,7 @@ export class NotesService {
       select: { id: true },
     });
     const memberships = await this.noteMemberRepository.find({
-      where: { user: { id: userId } },
+      where: { user: { id: userId }, note: { user: { banned_at: IsNull() } } },
       relations: { note: true },
       select: { id: true, note: { id: true } },
     });
@@ -101,7 +101,11 @@ export class NotesService {
     const isCollaborator = isOwner
       ? 0
       : await this.noteMemberRepository.count({
-          where: { note: { id: noteId }, user: { id: userId }, role: 'editor' },
+          where: {
+            note: { id: noteId, user: { banned_at: IsNull() } },
+            user: { id: userId },
+            role: 'editor',
+          },
         });
     if (!isOwner && !isCollaborator)
       throw new NotFoundException({ error: 'Nota no encontrada' });

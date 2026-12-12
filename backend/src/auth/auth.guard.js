@@ -4,6 +4,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { bannedUsers } from '../utils/banned';
+
+const SUSPENDED_MESSAGE = 'Tu cuenta está suspendida';
 
 @Injectable()
 @Dependencies(JwtService)
@@ -25,6 +28,10 @@ export class AuthGuard {
       req.user = { id: payload.sub };
     } catch {
       throw new UnauthorizedException({ error: 'No hay token' });
+    }
+
+    if (bannedUsers.has(req.user.id)) {
+      throw new UnauthorizedException({ error: SUSPENDED_MESSAGE });
     }
 
     return true;

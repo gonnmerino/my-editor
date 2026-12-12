@@ -3,7 +3,7 @@ export const glass = "border border-ink/10 bg-surface/70 shadow-lift backdrop-bl
 export const menuSurface = `${glass} animate-sheet rounded-ui p-2`;
 
 export const menuItem =
-  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-ui px-2 py-1.5 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
+  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-ui px-2 py-2 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
 
 export const menuItemCompact =
   "flex h-9 w-full cursor-pointer items-center gap-2 rounded-ui px-2 text-left transition-colors duration-300 hover:bg-ink/[0.06]";
@@ -21,10 +21,14 @@ export const toolOn = "bg-ink text-on-ink";
 export const menuTitle = "text-sm font-semibold text-ink";
 export const menuDescription = "text-xs text-ink-faint";
 
+export const badge = "rounded-ui px-3 py-1 text-xs font-bold";
+
+export const iconButton = "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-90 active:duration-100";
+
 export const sectionLabel =
   "text-xs font-bold uppercase tracking-[0.06em] text-ink-faint";
 
-export const pageTitle = "text-[32px] font-extrabold leading-9 tracking-[-0.03em] text-ink sm:text-[40px] sm:leading-[44px]";
+export const pageTitle = "text-[28px] font-extrabold leading-8 tracking-[-0.03em] text-ink sm:text-[40px] sm:leading-[44px]";
 export const dialogTitle = "text-2xl font-extrabold tracking-tight text-ink";
 
 export const navItem =
@@ -33,7 +37,7 @@ export const navItemActive = "bg-ink/[0.08] text-ink";
 
 export const press = "transition-all duration-500 ease-expo hover:scale-[1.03] active:scale-95 active:duration-100";
 
-const btn = `${press} inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-ui px-5 text-sm font-bold disabled:cursor-default disabled:opacity-40`;
+const btn = `${press} inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-ui px-4 text-sm font-bold disabled:cursor-default disabled:opacity-40`;
 
 export const btnPrimary = `${btn} bg-ink text-on-ink shadow-md`;
 export const btnSoft = `${btn} bg-tint text-ink hover:bg-line`;

@@ -1,5 +1,5 @@
 import {createContext, useContext, useEffect, useState} from "react";
-import {apiFetch, refreshSession, setAccessToken} from "../utils/client.js";
+import {apiFetch, refreshSession, setAccessToken, setSessionExpiredHandler} from "../utils/client.js";
 
 const AuthContext = createContext(null)
 
@@ -14,6 +14,8 @@ export function AuthProvider({children}) {
       setLoading(false)
     }
     restoreSession()
+    setSessionExpiredHandler(() => setUser(null))
+    return () => setSessionExpiredHandler(null)
   }, [])
 
   const login = async (email, password) => {

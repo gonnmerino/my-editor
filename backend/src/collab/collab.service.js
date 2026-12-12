@@ -8,6 +8,7 @@ import { IsNull } from 'typeorm';
 import { NotesEntity } from '../notes/notes.entity';
 import { NoteMemberEntity } from '../sharing/note-member.entity';
 import { replaceFragmentWithMarkdown } from './markdown-bridge';
+import { bannedUsers } from '../utils/banned';
 
 @Injectable()
 @Dependencies(
@@ -26,6 +27,15 @@ export class CollabService {
     this.noteMemberRepository = noteMemberRepository;
   }
 
+  closeUserConnections(userId) {
+    this.server?.hocuspocus.documents.forEach((document) => {
+      document
+        .getConnections()
+        .filter((connection) => connection.context?.userId === userId)
+        .forEach((connection) => connection.close());
+    });
+  }
+
   async onModuleInit() {
     const port = Number(this.configService.get('COLLAB_PORT') || 1234);
 
@@ -33,11 +43,13 @@ export class CollabService {
       port,
       onAuthenticate: async ({ token, documentName, connectionConfig }) => {
         const payload = await this.jwtService.verifyAsync(token);
+        if (bannedUsers.has(payload.sub)) throw new Error('Cuenta suspendida');
         const note = await this.notesRepository.findOne({
           where: { id: documentName, deleted_at: IsNull() },
           relations: { user: true },
         });
         if (!note) throw new Error('Nota no encontrada');
+        if (note.user.banned_at) throw new Error('Nota no disponible');
 
         if (note.user.id === payload.sub) return { userId: payload.sub };
 
@@ -61,8 +73,10 @@ export class CollabService {
       },
       onStoreDocument: async ({ documentName, document }) => {
         const state = Buffer.from(Y.encodeStateAsUpdate(document));
+        const stateVector = Buffer.from(Y.encodeStateVector(document)).toString('base64');
         const title = document.getText('title').toString();
         await this.notesRepository.update({ id: documentName }, { ydoc_state: state, title });
+        document.broadcastStateless(JSON.stringify({ type: 'saved', stateVector }));
       },
     });
 

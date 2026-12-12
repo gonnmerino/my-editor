@@ -8,7 +8,7 @@ import Icon from "./Icon.jsx";
 
 const MCP_URL = `${import.meta.env.VITE_API_URL}/mcp`;
 
-const nameInput = "h-11 min-w-0 flex-1 rounded-ui bg-tint px-5 text-base text-ink outline-none transition-shadow duration-300 placeholder:text-ink-faint focus:ring-2 focus:ring-ink/20";
+const nameInput = "h-11 min-w-0 flex-1 rounded-ui bg-tint px-4 text-base text-ink outline-none transition-shadow duration-300 placeholder:text-ink-faint focus:ring-2 focus:ring-ink/20";
 
 const linkWithToken = (token) => `${MCP_URL}?token=${token}`;
 
@@ -77,7 +77,7 @@ function CopyBlock({label, value}) {
   return (
     <div>
       {label && <p className={`${sectionLabel} mb-2 px-1`}>{label}</p>}
-      <div className="flex items-center gap-4 rounded-ui bg-tint py-2 pl-5 pr-2">
+      <div className="flex items-center gap-4 rounded-ui bg-tint py-2 pl-4 pr-2">
         <code className="min-w-0 flex-1 select-all break-all font-mono text-sm font-semibold text-ink">{value}</code>
         <button
           type="button"
@@ -151,7 +151,7 @@ export default function McpSettings() {
               type="button"
               onClick={() => pickApp(item)}
               aria-pressed={item.id === app?.id}
-              className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-ui px-5 text-sm font-bold transition-colors duration-300 ${item.id === app?.id ? "bg-ink text-on-ink" : "bg-tint text-ink hover:bg-line"}`}
+              className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-ui px-4 text-sm font-bold transition-colors duration-300 ${item.id === app?.id ? "bg-ink text-on-ink" : "bg-tint text-ink hover:bg-line"}`}
             >
               {brandPaths[item.id] ? <BrandIcon name={item.id}/> : <Icon name="link"/>}
               {item.label}
@@ -165,7 +165,7 @@ export default function McpSettings() {
           <Step number="2" title={`Conectá ${app.label}`}/>
           {newToken ? (
             <>
-              <ol className="flex flex-col gap-5">
+              <ol className="flex flex-col gap-6">
                 {app.steps(newToken).map((step) => (
                   <li key={step.text ?? step.label} className="flex flex-col gap-2">
                     {step.text && <p className="px-1 text-sm text-ink-soft">{step.text}</p>}
@@ -197,7 +197,7 @@ export default function McpSettings() {
         <section>
           <h4 className={`${sectionLabel} mb-3 px-1`}>Apps conectadas</h4>
           <ul className="flex flex-col gap-2">
-            {tokens.map((token) => (<li key={token.id} className="flex items-center gap-4 rounded-ui bg-tint py-3 pl-5 pr-3">
+            {tokens.map((token) => (<li key={token.id} className="flex items-center gap-4 rounded-ui bg-tint py-3 pl-4 pr-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-ink">{token.name}</p>
                   <p className="mt-1 text-xs text-ink-faint">

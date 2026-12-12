@@ -35,7 +35,7 @@ export default function EventSidebar({form, onChange, onSave, onDelete, onCancel
         {editing ? "Evento" : "Agregar evento"}
       </h2>
 
-      <form key={form.id ?? "new"} onSubmit={submit} className="flex flex-col gap-5">
+      <form key={form.id ?? "new"} onSubmit={submit} className="flex flex-col gap-6">
         <label className="flex flex-col gap-2">
           <span className={sectionLabel}>Título</span>
           <input
@@ -116,13 +116,13 @@ export default function EventSidebar({form, onChange, onSave, onDelete, onCancel
         aria-label="Evento"
         className={modal}
       >
-        <div className="max-h-[85dvh] overflow-y-auto p-5">{content}</div>
+        <div className="max-h-[85dvh] overflow-y-auto p-6">{content}</div>
       </dialog>
     );
   }
 
   return (
-    <aside aria-label="Evento" style={{animationDelay: "200ms"}} className={`${glass} w-full animate-sheet rounded-ui p-5 sm:p-6 xl:w-96 xl:shrink-0`}>
+    <aside aria-label="Evento" style={{animationDelay: "200ms"}} className={`${glass} w-full animate-sheet rounded-ui p-6 xl:w-96 xl:shrink-0`}>
       {content}
     </aside>
   );

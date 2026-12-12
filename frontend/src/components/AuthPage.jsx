@@ -37,11 +37,11 @@ export default function AuthPage() {
 
   return (
     <main className="flex min-h-dvh flex-col bg-paper">
-      <header className="flex h-18 shrink-0 animate-rise items-center px-4 sm:px-6">
+      <header className="flex h-18 shrink-0 animate-rise items-center px-6">
         <Brand/>
       </header>
 
-      <div className="grid flex-1 place-items-center px-4 pb-16 sm:px-6">
+      <div className="grid flex-1 place-items-center px-6 pb-16">
         <section className="w-full max-w-md animate-rise rounded-ui border border-line bg-surface p-6 shadow-sm sm:p-8">
           <div role="tablist" aria-label="Acceso" style={{animationDelay: "80ms"}} className="mb-8 flex animate-rise gap-1 rounded-ui bg-tint p-1">
             {[["login", "Iniciar sesión"], ["register", "Crear cuenta"]].map(([value, label]) => (
@@ -70,7 +70,7 @@ export default function AuthPage() {
           </div>
 
           <form onSubmit={handleSubmit} style={{animationDelay: "240ms"}} className="animate-rise">
-            <div key={mode} className="flex animate-rise flex-col gap-5">
+            <div key={mode} className="flex animate-rise flex-col gap-6">
               {!isLogin && (
                 <div className="flex flex-col gap-2">
                   <label htmlFor="name" className={sectionLabel}>Nombre</label>

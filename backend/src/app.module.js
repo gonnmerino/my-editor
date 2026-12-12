@@ -11,6 +11,7 @@ import { SharingModule } from './sharing/sharing.module';
 import { McpModule } from './mcp/mcp.module';
 import { ChatModule } from './chat/chat.module';
 import { EventsModule } from './events/events.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { EventsModule } from './events/events.module';
     McpModule,
     ChatModule,
     EventsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

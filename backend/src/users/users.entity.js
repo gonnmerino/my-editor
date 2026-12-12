@@ -19,5 +19,13 @@ export const UsersEntity = new EntitySchema({
       type: 'text',
       select: false,
     },
+    role: {
+      type: 'text',
+      default: 'user',
+    },
+    banned_at: {
+      type: 'timestamptz',
+      nullable: true,
+    },
   },
 });

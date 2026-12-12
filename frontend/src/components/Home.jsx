@@ -74,7 +74,7 @@ export default function Home({sidebarOpen, onOpenSidebar, notes, result, onResul
     <>
       <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={onOpenSidebar}/>
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[47.5rem] flex-col gap-10 px-4 pb-32 pt-4 sm:gap-12 sm:px-6 lg:pb-28">
+        <div className="mx-auto flex w-full max-w-[47.5rem] flex-col gap-8 px-6 pb-32 pt-4 sm:gap-12 lg:pb-28">
           <header className="flex animate-rise flex-col gap-2">
             <p className={sectionLabel}>{greeting()}, {user.name}</p>
             <h1 className={pageTitle}>{today()}</h1>
@@ -120,7 +120,7 @@ export default function Home({sidebarOpen, onOpenSidebar, notes, result, onResul
                     key={note.id}
                     type="button"
                     onClick={() => onOpenNote(note.id)}
-                    className="flex min-h-36 cursor-pointer flex-col gap-2 rounded-ui border border-line bg-surface p-5 text-left shadow-sm transition-all duration-500 ease-expo hover:-translate-y-1 hover:shadow-lift active:scale-[0.97] active:duration-100"
+                    className="flex min-h-36 cursor-pointer flex-col gap-2 rounded-ui border border-line bg-surface p-6 text-left shadow-sm transition-all duration-500 ease-expo hover:-translate-y-1 hover:shadow-lift active:scale-[0.97] active:duration-100"
                   >
                     <h3 className="font-bold text-ink">{note.title || "Sin título"}</h3>
                     <p className="line-clamp-3 whitespace-pre-line text-sm text-ink-soft">{note.description || plain(note.content)}</p>

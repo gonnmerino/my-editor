@@ -6,9 +6,9 @@ import Home from "./components/Home.jsx";
 import Calendar from "./components/Calendar.jsx";
 import {apiFetch} from "./utils/client.js";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
-import MembersDialog from "./components/MembersDialog.jsx";
 import Dock from "./components/Dock.jsx";
 import SearchDialog from "./components/SearchDialog.jsx";
+import {useMatch, useNavigate} from "react-router";
 
 const SYNC_INTERVAL_MS = 10000
 
@@ -22,15 +22,19 @@ async function fetchNotes() {
 }
 
 export default function App() {
-  const [activeNote, setActiveNote] = useState();
+  const navigate = useNavigate();
+  const noteMatch = useMatch("/n/:id");
+  const calendarMatch = useMatch("/calendar");
+  const activeNote = noteMatch?.params.id;
+  const calendarOpen = calendarMatch !== null;
+  const [notesLoaded, setNotesLoaded] = useState(false);
   const [notes, setNotes] = useState([]);
   const [noteToDelete, setNoteToDelete] = useState(null);
-  const [membersNoteId, setMembersNoteId] = useState(null);
   const [shareInfo, setShareInfo] = useState(null);
   const [chatResult, setChatResult] = useState(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(isDesktop);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [focusNoteId, setFocusNoteId] = useState(null);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -44,7 +48,9 @@ export default function App() {
 
   const loadNotes = useCallback(async () => {
     const fresh = await fetchNotes()
-    if (fresh) setNotes(fresh)
+    if (!fresh) return
+    setNotes(fresh)
+    setNotesLoaded(true)
   }, [])
 
   const syncNotes = useCallback(async () => {
@@ -74,45 +80,65 @@ export default function App() {
     }
   }, [noteIds, syncNotes])
 
+  const joinStarted = useRef(false)
+
   useEffect(() => {
+    if (joinStarted.current) return
+    joinStarted.current = true
+
     const joinFromUrl = async () => {
       const match = window.location.pathname.match(/^\/join\/(.+)$/)
       if (match) {
         const res = await apiFetch(`/sharing/join/${match[1]}`, {method: "POST"})
-        window.history.replaceState(null, "", "/")
         if (res.ok) {
           const data = await res.json()
-          setActiveNote(data.noteId)
+          navigate(`/n/${data.noteId}`, {replace: true})
+        } else {
+          navigate("/", {replace: true})
         }
       }
       await loadNotes()
     }
 
     joinFromUrl()
-  }, [loadNotes])
+  }, [loadNotes, navigate])
 
-  const timer = useRef(null)
+  useEffect(() => {
+    if (notesLoaded && noteMatch && !notes.some((note) => note.id === activeNote)) {
+      navigate("/", {replace: true})
+    }
+  }, [notesLoaded, noteMatch, notes, activeNote, navigate])
+
   const ms = 600
+  const [saveStatus, setSaveStatus] = useState("saved")
+  const saveTimers = useRef({})
+  const pendingSaves = useRef(new Map())
 
-  const saveNote = (id, content) => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      apiFetch(`/notes/${id}/content`, {
-        method: "PATCH",
-        body: JSON.stringify({content})
-      })
+  const queueSave = (key, request) => {
+    const ticket = Symbol()
+    pendingSaves.current.set(key, ticket)
+    setSaveStatus("saving")
+    clearTimeout(saveTimers.current[key])
+    saveTimers.current[key] = setTimeout(async () => {
+      const failed = await request().then((res) => !res.ok, () => true)
+      if (pendingSaves.current.get(key) === ticket) pendingSaves.current.delete(key)
+      if (failed) setSaveStatus("error")
+      else if (pendingSaves.current.size === 0) setSaveStatus("saved")
     }, ms)
   }
 
-  const titleTimer = useRef(null)
+  const saveNote = (id, content) => {
+    queueSave(`content-${id}`, () => apiFetch(`/notes/${id}/content`, {
+      method: "PATCH",
+      body: JSON.stringify({content})
+    }))
+  }
+
   const saveTitle = (id, title) => {
-    clearTimeout(titleTimer.current)
-    titleTimer.current = setTimeout(() => {
-      apiFetch(`/notes/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({title})
-      })
-    }, ms)
+    queueSave(`title-${id}`, () => apiFetch(`/notes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({title})
+    }))
   }
 
   const changeName = (id, title) => {
@@ -122,16 +148,12 @@ export default function App() {
     setNotes((prev) => prev.map((note) => note.id === id ? {...note, content} : note))
     saveNote(id, content)
   }
-  const descriptionTimers = useRef({})
   const changeDescription = (id, description) => {
     setNotes((prev) => prev.map((note) => note.id === id ? {...note, description} : note))
-    clearTimeout(descriptionTimers.current[id])
-    descriptionTimers.current[id] = setTimeout(() => {
-      apiFetch(`/notes/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({description})
-      })
-    }, ms)
+    queueSave(`description-${id}`, () => apiFetch(`/notes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({description})
+    }))
   }
   const togglePinned = async (id) => {
     const note = notes.find((note) => note.id === id)
@@ -149,21 +171,21 @@ export default function App() {
     if (!isDesktop()) setSidebarOpen(false)
   }
 
-  const handleActiveNote = (id) => {
-    let active = id;
-    setActiveNote(active);
-    setCalendarOpen(false);
+  const handleActiveNote = (id, focusEditor = false) => {
+    navigate(id ? `/n/${id}` : "/");
+    setFocusNoteId(focusEditor ? id : null);
     setShareInfo(null);
     setSearchOpen(false);
     closeSidebarOnMobile();
   }
 
   const openCalendar = () => {
-    setActiveNote(undefined);
+    navigate("/calendar");
     setShareInfo(null);
-    setCalendarOpen(true);
     closeSidebarOnMobile();
   }
+
+  const openAdmin = () => navigate("/admin");
 
   const deleteNote = async (id) => {
     const res = await apiFetch(`/notes/${id}`, {
@@ -173,7 +195,7 @@ export default function App() {
 
     setNotes((prev) => prev.filter((note) => note.id !== id))
     if (id === activeNote) {
-      setActiveNote(undefined)
+      navigate("/", {replace: true})
     }
   }
 
@@ -187,7 +209,7 @@ export default function App() {
 
     const created = await res.json()
     setNotes((prev) => [created, ...prev])
-    setActiveNote(created.id)
+    navigate(`/n/${created.id}`)
     closeSidebarOnMobile();
   }
 
@@ -219,19 +241,19 @@ export default function App() {
   const openSidebar = () => setSidebarOpen(true);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-paper text-left text-ink">
-      <Sidebar open={sidebarOpen} view={view} notes={notes} activeId={activeNote} onClose={() => setSidebarOpen(false)} onSearch={openSearch} onSelect={handleActiveNote} onHome={goHome} onCalendar={openCalendar} onNewNote={handleNewNote} togglePinned={togglePinned} onRestore={restoreNote}/>
-      <div className="relative flex min-w-0 flex-1 flex-col">
+    <div className="flex h-dvh w-full overflow-hidden bg-paper text-left text-ink print:block print:h-auto print:overflow-visible">
+      <Sidebar open={sidebarOpen} view={view} notes={notes} activeId={activeNote} onClose={() => setSidebarOpen(false)} onSearch={openSearch} onSelect={handleActiveNote} onHome={goHome} onCalendar={openCalendar} onAdmin={openAdmin} onNewNote={handleNewNote} togglePinned={togglePinned} onRestore={restoreNote}/>
+      <div className="relative flex min-w-0 flex-1 flex-col print:block">
         {currentNote ? (
-          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription} saveTitle={saveTitle}/>
+          <NoteView currentNote={currentNote} focusEditor={focusNoteId === currentNote.id} sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription} saveTitle={saveTitle} saveStatus={saveStatus}/>
         ) : calendarOpen ? (
           <Calendar sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar}/>
         ) : (
           <Home sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar} notes={notes} result={chatResult} onResult={setChatResult} onNotesChanged={loadNotes} onOpenNote={handleActiveNote} onOpenCalendar={openCalendar}/>
         )}
-        <Dock visible={!sidebarOpen} view={view} notes={notes} activeId={activeNote} onOpenSidebar={openSidebar} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote} onSelect={handleActiveNote} onRestore={restoreNote} togglePinned={togglePinned}/>
+        <Dock visible={!sidebarOpen} view={view} notes={notes} activeId={activeNote} onOpenSidebar={openSidebar} onHome={goHome} onCalendar={openCalendar} onAdmin={openAdmin} onSearch={openSearch} onNewNote={handleNewNote} onSelect={handleActiveNote} onRestore={restoreNote} togglePinned={togglePinned}/>
       </div>
-      {searchOpen && <SearchDialog notes={notes} onSelect={handleActiveNote} onClose={() => setSearchOpen(false)}/>}
+      {searchOpen && <SearchDialog notes={notes} onSelect={(id) => handleActiveNote(id, true)} onClose={() => setSearchOpen(false)}/>}
       <ConfirmDialog
         open={noteToDelete !== null}
         title="¿Eliminar nota?"
@@ -239,11 +261,6 @@ export default function App() {
         confirmLabel="Eliminar"
         onConfirm={confirmDelete}
         onCancel={() => setNoteToDelete(null)}
-      />
-      <MembersDialog
-        open={membersNoteId !== null}
-        noteId={membersNoteId}
-        onClose={() => setMembersNoteId(null)}
       />
     </div>
   );

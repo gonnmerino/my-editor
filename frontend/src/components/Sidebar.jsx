@@ -1,4 +1,4 @@
-import {menuItemCompact, menuSurface, menuTitle, navItem, navItemActive, sectionLabel} from "../utils/menuStyles.js";
+import {iconButton, menuItemCompact, menuSurface, menuTitle, navItem, navItemActive, sectionLabel} from "../utils/menuStyles.js";
 import {useAuth} from "../auth/AuthContext.jsx";
 import {useState} from "react";
 import Brand from "./Brand.jsx";
@@ -6,11 +6,9 @@ import Icon from "./Icon.jsx";
 import SettingsDialog from "./SettingsDialog.jsx";
 import TrashDialog from "./TrashDialog.jsx";
 
-const iconButton = "grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-ui text-ink-soft transition-all duration-500 ease-expo hover:bg-ink/[0.06] hover:text-ink active:scale-90 active:duration-100";
-
 const noteButton = "flex h-11 cursor-pointer items-center gap-3 rounded-ui text-left text-sm font-bold text-ink-soft transition-colors duration-300 hover:text-ink focus-visible:outline-none active:scale-95 active:duration-100";
 
-export default function Sidebar({open, view, notes, activeId, onClose, onSearch, onSelect, onHome, onCalendar, onNewNote, togglePinned, onRestore}) {
+export default function Sidebar({open, view, notes, activeId, onClose, onSearch, onSelect, onHome, onCalendar, onAdmin, onNewNote, togglePinned, onRestore}) {
   const {user, logout} = useAuth()
   const [trashOpen, setTrashOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -24,12 +22,12 @@ export default function Sidebar({open, view, notes, activeId, onClose, onSearch,
       <div
         onClick={onClose}
         aria-hidden="true"
-        className={`fixed inset-0 z-30 bg-ink/40 transition-opacity duration-700 ease-expo lg:hidden ${open ? "" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-30 bg-ink/40 print:hidden transition-opacity duration-700 ease-expo lg:hidden ${open ? "" : "pointer-events-none opacity-0"}`}
       />
       <aside
         aria-label="Barra lateral"
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-40 w-[85vw] max-w-80 transition-[translate,visibility] duration-700 ease-expo lg:static lg:z-auto lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-hidden lg:transition-[width] ${open ? "lg:w-72" : "-translate-x-full max-lg:invisible lg:w-0"}`}>
+        className={`fixed inset-y-0 left-0 z-40 print:hidden w-[85vw] max-w-80 transition-[translate,visibility] duration-700 ease-expo lg:static lg:z-auto lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-hidden lg:transition-[width] ${open ? "lg:w-72" : "-translate-x-full max-lg:invisible lg:w-0"}`}>
         <div className={`flex h-full w-full flex-col p-3 transition-[translate,opacity] duration-700 ease-expo lg:w-72 lg:pr-0 ${open ? "" : "lg:-translate-x-full lg:opacity-0"}`}>
           <div className="flex min-h-0 flex-1 flex-col rounded-ui border border-ink/10 bg-surface p-2 shadow-md lg:bg-surface/80">
             <header className="flex items-center justify-between gap-3 py-2 pl-2">
@@ -94,6 +92,12 @@ export default function Sidebar({open, view, notes, activeId, onClose, onSearch,
             <footer className="group relative border-t border-ink/10 pt-2">
               <div className="absolute inset-x-0 bottom-full hidden pb-2 group-focus-within:block group-hover:block">
                 <div className={`${menuSurface} flex flex-col gap-1`}>
+                  {user.role === "admin" && (
+                    <button type="button" onClick={onAdmin} className={menuItemCompact}>
+                      <Icon name="users"/>
+                      <span className={menuTitle}>Administración</span>
+                    </button>
+                  )}
                   <button type="button" onClick={() => setSettingsOpen(true)} className={menuItemCompact}>
                     <Icon name="settings"/>
                     <span className={menuTitle}>Configuración</span>

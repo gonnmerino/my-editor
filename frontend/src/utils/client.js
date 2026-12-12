@@ -2,6 +2,11 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 let accessToken = null
 let refreshing = null
+let onSessionExpired = null
+
+export function setSessionExpiredHandler(handler) {
+  onSessionExpired = handler
+}
 
 export function setAccessToken(token) {
   accessToken = token
@@ -68,6 +73,8 @@ export async function apiFetch(path, options = {}) {
     const session = await refreshSession()
     if (session) {
       res = await send()
+    } else {
+      onSessionExpired?.()
     }
   }
 

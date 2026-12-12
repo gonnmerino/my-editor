@@ -42,7 +42,7 @@ export class ApiTokensService {
       where: { token_hash: hashToken(token) },
       relations: { user: true },
     });
-    if (!record) return null;
+    if (!record || record.user.banned_at) return null;
     await this.tokensRepository.update({ id: record.id }, { last_used_at: new Date() });
     return record.user.id;
   }

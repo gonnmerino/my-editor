@@ -10,16 +10,28 @@ import TaskItem from "@tiptap/extension-task-item";
 import {TableKit} from "@tiptap/extension-table";
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import Collaboration from '@tiptap/extension-collaboration'
-import {useEffect, useRef} from 'react'
+import CollaborationCaret from '@tiptap/extension-collaboration-caret'
+import {useEffect, useRef, useState} from 'react'
 import { getFreshAccessToken } from './utils/client.js'
+import { useAuth } from './auth/AuthContext.jsx'
+import { colorFor } from './utils/userColor.js'
+import { TableMinWidth } from './utils/tableMinWidth.js'
+import { covers, currentVector, vectorFromBase64 } from './utils/savedState.js'
 
 const OFFLINE_DELAY_MS = 4000
 
-export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly, status, onStatusChange}) => {
+export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly, status, focusEditor, onStatusChange, onPersistedChange}) => {
+    const {user} = useAuth()
     const seeded = useRef(false)
+    const [provider, setProvider] = useState(null)
     useEffect(() => {
         const offlineTimer = setTimeout(() => onStatusChange("offline"), OFFLINE_DELAY_MS)
-        const provider = new HocuspocusProvider({
+        let savedVector = null
+        const refreshPersisted = () => {
+            if (savedVector) onPersistedChange(covers(savedVector, currentVector(ydoc)))
+        }
+        ydoc.on('update', refreshPersisted)
+        const next = new HocuspocusProvider({
             url: import.meta.env.VITE_HOCUSPOCUS_URL,
             name: noteId,
             document: ydoc,
@@ -27,17 +39,24 @@ export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly, status
             onSynced() {
                 clearTimeout(offlineTimer)
                 onStatusChange("live")
-                if (seeded.current) return
-                seeded.current = true
-                if (editor.isEmpty && content) {
-                    editor.commands.setContent(content, {contentType: 'markdown'})
-                }
+                savedVector = currentVector(ydoc)
+                refreshPersisted()
+            },
+            onStateless({payload}) {
+                const message = JSON.parse(payload)
+                if (message.type !== 'saved') return
+                savedVector = vectorFromBase64(message.stateVector)
+                refreshPersisted()
             },
         })
+        setProvider(next)
 
         return () => {
             clearTimeout(offlineTimer)
-            provider.destroy()
+            ydoc.off('update', refreshPersisted)
+            next.destroy()
+            onPersistedChange(true)
+            setProvider(null)
         }
     }, [noteId, ydoc])
     const editor = useEditor({
@@ -49,11 +68,23 @@ export const Tiptap = ({ydoc, content, onContentChange, noteId, readOnly, status
             TaskList,
             TaskItem,
             TableKit.configure({table: {resizable: true}}),
+            TableMinWidth,
             Collaboration.configure({document: ydoc}),
+            ...(provider ? [CollaborationCaret.configure({provider, user: {name: user.name, color: colorFor(user.id)}})] : []),
         ],
         editable: !readOnly,
         onUpdate: ({editor}) => onContentChange(editor.getMarkdown()),
-    })
+    }, [provider])
+    useEffect(() => {
+        if (status !== "live" || !editor || seeded.current) return
+        seeded.current = true
+        if (editor.isEmpty && content) {
+            editor.commands.setContent(content, {contentType: 'markdown'})
+        }
+    }, [status, editor, content])
+    useEffect(() => {
+        if (focusEditor && status === "live" && editor && !readOnly) editor.commands.focus("end")
+    }, [focusEditor, status, editor, readOnly])
     const local = useEditor({
         extensions: [StarterKit, Highlight, SlashCommand, Markdown, TaskList, TaskItem, TableKit.configure({table: {resizable: true}})],
         content: content ?? '',

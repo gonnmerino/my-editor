@@ -39,13 +39,13 @@ export default function PublicNote() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
-      <header className="flex h-18 shrink-0 animate-rise items-center px-4 sm:px-6">
+      <header className="flex h-18 shrink-0 animate-rise items-center px-6">
         <Brand/>
         <p className="ml-auto grid h-9 place-items-center rounded-ui bg-tint px-4 text-xs font-bold text-ink-soft">Solo lectura</p>
       </header>
 
       {failed ? (
-        <main className="grid flex-1 place-items-center px-4 pb-16 sm:px-6">
+        <main className="grid flex-1 place-items-center px-6 pb-16">
           <section className="w-full max-w-md animate-rise rounded-ui border border-line bg-surface p-6 shadow-sm sm:p-8">
             <h1 className={`${pageTitle} mb-2`}>Enlace no válido</h1>
             <p className="mb-8 text-base text-ink-soft">Este enlace no es válido o ya fue revocado.</p>
@@ -53,12 +53,12 @@ export default function PublicNote() {
           </section>
         </main>
       ) : (
-        <main className="mx-auto w-full max-w-[42.5rem] flex-1 px-4 pb-32 pt-4 sm:px-6">
+        <main className="mx-auto w-full max-w-[42.5rem] flex-1 px-6 pb-32 pt-4">
           {!note ? (
             <p className="text-base font-semibold text-ink-faint">Cargando...</p>
           ) : (
             <article className="animate-rise">
-              <h1 className={`${pageTitle} mb-10 sm:mb-12`}>
+              <h1 className={`${pageTitle} mb-8 sm:mb-12`}>
                 {note.title}
               </h1>
               <EditorContent editor={editor}/>

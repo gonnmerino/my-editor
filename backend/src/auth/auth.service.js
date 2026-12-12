@@ -63,6 +63,9 @@ export class AuthService {
     if (!passwordCompared) {
       throw new UnauthorizedException({ error: 'Credenciales invalidas' });
     }
+    if (user.banned_at) {
+      throw new UnauthorizedException({ error: 'Tu cuenta está suspendida' });
+    }
     const accessToken = await this.jwtService.signAsync({ sub: user.id });
 
     const { token, tokenHash } = this.generateRefreshToken();
@@ -77,7 +80,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken: token,
-      user: { id: user.id, name: user.name, email: user.email },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
     };
   }
 
@@ -99,6 +102,9 @@ export class AuthService {
       relations: { user: true },
     });
     if (!row) throw new UnauthorizedException({ error: 'No hay token' });
+    if (row.user.banned_at) {
+      throw new UnauthorizedException({ error: 'Tu cuenta está suspendida' });
+    }
 
     const reused = row.revoked_at != null;
     if (reused && Date.now() - row.revoked_at.getTime() > REUSE_GRACE_MS) {
@@ -129,7 +135,7 @@ export class AuthService {
 
     const accessToken = await this.jwtService.signAsync({ sub: row.user.id });
 
-    return { accessToken, refreshToken: token, user: {id: row.user.id, name: row.user.name, email: row.user.email} };
+    return { accessToken, refreshToken: token, user: {id: row.user.id, name: row.user.name, email: row.user.email, role: row.user.role} };
   }
 
   async logout(refreshToken) {

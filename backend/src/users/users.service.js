@@ -17,14 +17,21 @@ export class UsersService {
   async findByEmail(email) {
     return this.usersRepository.findOne({
       where: {email},
-      select: ['id', 'name', 'email', 'password_hash'],
+      select: ['id', 'name', 'email', 'role', 'banned_at', 'password_hash'],
     })
   }
   
   async findById(id) {
     return this.usersRepository.findOne({
       where: { id },
-      select: ['id', 'name', 'email'],
+      select: ['id', 'name', 'email', 'role'],
+    });
+  }
+
+  async listAll() {
+    return this.usersRepository.find({
+      select: ['id', 'name', 'email', 'role'],
+      order: { name: 'ASC' },
     });
   }
 

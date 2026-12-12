@@ -166,7 +166,7 @@ export default function Calendar({sidebarOpen, onOpenSidebar}) {
   return (
     <>
       <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={onOpenSidebar}/>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-6 overflow-y-auto px-4 pb-40 pt-2 md:px-8 xl:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-6 overflow-y-auto px-6 pb-40 pt-2 xl:flex-row">
         <section className="flex w-full min-w-0 flex-1 animate-rise flex-col gap-4">
           <header className="flex flex-wrap items-center gap-4">
             <h1 className={pageTitle}>
@@ -270,7 +270,7 @@ export default function Calendar({sidebarOpen, onOpenSidebar}) {
                   <button
                     type="button"
                     onClick={() => editOnMobile(event)}
-                    className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-ui bg-tint px-4 text-left text-sm font-bold text-ink transition-all duration-500 ease-expo active:scale-95 active:duration-100"
+                    className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-ui bg-tint px-4 text-left text-sm font-bold text-ink transition-all duration-500 ease-expo active:scale-95 active:duration-100"
                   >
                     {whenOf(event) && <span className="shrink-0 font-semibold text-ink-soft">{whenOf(event)}</span>}
                     <span className="truncate">{event.title}</span>

@@ -1,5 +1,6 @@
+import Popover from "./Popover.jsx";
 import {useState} from "react";
-import {btnPrimary, btnSoft, glass, input, sectionLabel} from "../utils/menuStyles.js";
+import {btnPrimary, btnSoft, input, sectionLabel} from "../utils/menuStyles.js";
 
 export default function ShareMenu({link, role, onClose}) {
   const [copied, setCopied] = useState(false);
@@ -15,7 +16,7 @@ export default function ShareMenu({link, role, onClose}) {
   };
 
   return (
-    <div className={`absolute right-4 top-16 z-20 w-[calc(100vw-2rem)] max-w-sm rounded-ui p-5 text-ink sm:right-6 ${glass} animate-sheet`}>
+    <Popover onClose={onClose}>
       <p className={`${sectionLabel} mb-2`}>{isReader ? "Enlace de lectura" : "Enlace de colaboración"}</p>
       <p className="mb-3 text-sm text-ink-soft">
         {isReader
@@ -36,6 +37,6 @@ export default function ShareMenu({link, role, onClose}) {
           {copied ? "Copiado" : "Copiar"}
         </button>
       </div>
-    </div>
+    </Popover>
   );
 }
