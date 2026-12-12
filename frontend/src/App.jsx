@@ -216,19 +216,20 @@ export default function App() {
   const view = currentNote ? "note" : calendarOpen ? "calendar" : "home";
   const goHome = () => handleActiveNote(undefined);
   const openSearch = () => setSearchOpen(true);
+  const openSidebar = () => setSidebarOpen(true);
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-paper text-left text-ink">
       <Sidebar open={sidebarOpen} view={view} notes={notes} activeId={activeNote} onClose={() => setSidebarOpen(false)} onSearch={openSearch} onSelect={handleActiveNote} onHome={goHome} onCalendar={openCalendar} onNewNote={handleNewNote} togglePinned={togglePinned} onRestore={restoreNote}/>
       <div className="relative flex min-w-0 flex-1 flex-col">
         {currentNote ? (
-          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription} saveTitle={saveTitle}/>
+          <NoteView currentNote={currentNote} sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar} onDelete={() => setNoteToDelete(currentNote)} onShare={shareNote} onMembers={setMembersNoteId} shareInfo={shareInfo} onCloseShare={() => setShareInfo(null)} changeName={changeName} changeContent={changeContent} changeDescription={changeDescription} saveTitle={saveTitle}/>
         ) : calendarOpen ? (
-          <Calendar sidebarOpen={sidebarOpen}/>
+          <Calendar sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar}/>
         ) : (
-          <Home sidebarOpen={sidebarOpen} notes={notes} result={chatResult} onResult={setChatResult} onNotesChanged={loadNotes} onOpenNote={handleActiveNote} onOpenCalendar={openCalendar}/>
+          <Home sidebarOpen={sidebarOpen} onOpenSidebar={openSidebar} notes={notes} result={chatResult} onResult={setChatResult} onNotesChanged={loadNotes} onOpenNote={handleActiveNote} onOpenCalendar={openCalendar}/>
         )}
-        <Dock visible={!sidebarOpen} view={view} notes={notes} activeId={activeNote} onOpenSidebar={() => setSidebarOpen(true)} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote} onSelect={handleActiveNote} onRestore={restoreNote} togglePinned={togglePinned}/>
+        <Dock visible={!sidebarOpen} view={view} notes={notes} activeId={activeNote} onOpenSidebar={openSidebar} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote} onSelect={handleActiveNote} onRestore={restoreNote} togglePinned={togglePinned}/>
       </div>
       {searchOpen && <SearchDialog notes={notes} onSelect={handleActiveNote} onClose={() => setSearchOpen(false)}/>}
       <ConfirmDialog

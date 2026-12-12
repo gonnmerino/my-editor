@@ -71,12 +71,12 @@ function NoteEditor({note, changeName, changeContent, changeDescription, saveTit
 
 const iconOnly = "max-sm:w-11 max-sm:px-0";
 
-export default function NoteView({sidebarOpen, currentNote, changeName, changeContent, changeDescription, saveTitle, onDelete, onShare, onMembers, shareInfo, onCloseShare}) {
+export default function NoteView({sidebarOpen, onOpenSidebar, currentNote, changeName, changeContent, changeDescription, saveTitle, onDelete, onShare, onMembers, shareInfo, onCloseShare}) {
   const isOwner = !currentNote.shared_role;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <TopBar sidebarOpen={sidebarOpen}>
+      <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={onOpenSidebar}>
         <p className={`pointer-events-none absolute inset-x-0 mx-auto flex w-fit items-center gap-1 text-xs font-semibold text-ink-faint transition-[translate] duration-700 ease-expo max-lg:hidden ${sidebarOpen ? "lg:-translate-x-36" : ""}`}>
           <Icon name="check" size={16}/>
           Guardado

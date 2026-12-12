@@ -41,7 +41,7 @@ const buildDays = (monthStart) => {
   return Array.from({length: total}, (_, index) => new Date(year, month, 1 - offset + index));
 };
 
-export default function Calendar({sidebarOpen}) {
+export default function Calendar({sidebarOpen, onOpenSidebar}) {
   const [monthStart, setMonthStart] = useState(() => firstOfMonth(new Date()));
   const [events, setEvents] = useState([]);
   const [expanded, setExpanded] = useState(() => new Set());
@@ -165,7 +165,7 @@ export default function Calendar({sidebarOpen}) {
 
   return (
     <>
-      <TopBar sidebarOpen={sidebarOpen}/>
+      <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={onOpenSidebar}/>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-6 overflow-y-auto px-4 pb-40 pt-2 md:px-8 xl:flex-row">
         <section className="flex w-full min-w-0 flex-1 animate-rise flex-col gap-4">
           <header className="flex flex-wrap items-center gap-4">

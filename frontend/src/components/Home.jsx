@@ -20,7 +20,7 @@ const greeting = () => {
   return hour < 20 ? "Buenas tardes" : "Buenas noches";
 };
 
-export default function Home({sidebarOpen, notes, result, onResult, onNotesChanged, onOpenNote, onOpenCalendar}) {
+export default function Home({sidebarOpen, onOpenSidebar, notes, result, onResult, onNotesChanged, onOpenNote, onOpenCalendar}) {
   const {user} = useAuth();
   const pinnedNotes = notes.filter((note) => note.is_pinned);
   const [text, setText] = useState("");
@@ -72,7 +72,7 @@ export default function Home({sidebarOpen, notes, result, onResult, onNotesChang
 
   return (
     <>
-      <TopBar sidebarOpen={sidebarOpen}/>
+      <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={onOpenSidebar}/>
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[47.5rem] flex-col gap-10 px-4 pb-32 pt-4 sm:gap-12 sm:px-6 lg:pb-28">
           <header className="flex animate-rise flex-col gap-2">
