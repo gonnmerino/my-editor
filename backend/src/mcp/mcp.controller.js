@@ -22,11 +22,9 @@ export class McpController {
   @Bind(Req(), Res())
   async handle(req, res) {
     const header = req.headers.authorization || '';
-    const [bearer, token] = header.split(' ');
-    const userId =
-      bearer?.toLowerCase() === 'bearer' && token
-        ? await this.apiTokensService.userIdFromToken(token)
-        : null;
+    const [bearer, headerToken] = header.split(' ');
+    const token = bearer?.toLowerCase() === 'bearer' && headerToken ? headerToken : req.query.token;
+    const userId = token ? await this.apiTokensService.userIdFromToken(token) : null;
     if (!userId) throw new UnauthorizedException({ error: 'Token inválido' });
 
     const server = this.notesMcpService.createServer(userId);

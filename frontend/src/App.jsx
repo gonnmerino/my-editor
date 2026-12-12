@@ -228,7 +228,7 @@ export default function App() {
         ) : (
           <Home sidebarOpen={sidebarOpen} notes={notes} result={chatResult} onResult={setChatResult} onNotesChanged={loadNotes} onOpenNote={handleActiveNote} onOpenCalendar={openCalendar}/>
         )}
-        <Dock visible={!sidebarOpen} view={view} onOpenSidebar={() => setSidebarOpen(true)} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote}/>
+        <Dock visible={!sidebarOpen} view={view} notes={notes} activeId={activeNote} onOpenSidebar={() => setSidebarOpen(true)} onHome={goHome} onCalendar={openCalendar} onSearch={openSearch} onNewNote={handleNewNote} onSelect={handleActiveNote} onRestore={restoreNote} togglePinned={togglePinned}/>
       </div>
       {searchOpen && <SearchDialog notes={notes} onSelect={handleActiveNote} onClose={() => setSearchOpen(false)}/>}
       <ConfirmDialog

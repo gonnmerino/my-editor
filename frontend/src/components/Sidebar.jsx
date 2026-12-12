@@ -69,7 +69,7 @@ export default function Sidebar({open, view, notes, activeId, onClose, onSearch,
                       <li key={note.id} className={`flex items-stretch rounded-ui transition-colors duration-300 hover:bg-ink/[0.06] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink/20 has-[:focus-visible]:outline-offset-2 ${note.id === activeId ? navItemActive : ""}`}>
                         {!note.shared_role && (
                           <button onClick={() => togglePinned(note.id)} type="button" aria-label={note.is_pinned ? "Desfijar nota" : "Fijar nota"} className={`${noteButton} shrink-0 px-3 ${note.is_pinned ? "text-ink" : "text-ink-faint"}`}>
-                            <Icon name="pin"/>
+                            <Icon name="pin" filled={note.is_pinned}/>
                           </button>
                         )}
                         <button onClick={() => onSelect(note.id)} type="button" className={`${noteButton} min-w-0 flex-1 pr-4 ${note.shared_role ? "pl-4" : "pl-1"}`}>

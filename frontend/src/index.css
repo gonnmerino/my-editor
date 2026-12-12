@@ -49,7 +49,7 @@
   --shadow-lift: 0 4px 10px rgb(var(--c-shadow) / 0.1), 0 24px 56px rgb(var(--c-shadow) / 0.2);
 
   --animate-rise: rise 800ms var(--ease-expo) both;
-  --animate-sheet: sheet 800ms var(--ease-spring) both;
+  --animate-sheet: sheet 800ms var(--ease-spring) backwards;
   --animate-island: island 800ms var(--ease-spring) 100ms both;
   --animate-pop: pop 800ms var(--ease-spring) 400ms both;
 
